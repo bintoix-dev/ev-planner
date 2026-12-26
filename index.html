@@ -72,7 +72,7 @@ section{padding-block:34px 8px}.hd{display:flex;flex-wrap:wrap;gap:10px;align-it
 input,select{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--field);padding:6px 10px;font-size:16px}
 .row.mod input,.row.mod select{border-color:#c79a00;box-shadow:0 0 0 1.5px #c79a00}
 .unit{position:relative}.unit input{padding-right:46px}.unit span{position:absolute;right:10px;top:50%;translate:0 -50%;color:var(--dim);font-size:14px;pointer-events:none}
-details{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:700;font-size:18px;padding:14px 0;min-height:44px}details>.set{padding-bottom:18px}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:700;font-size:18px;padding:14px 0;min-height:44px}details>.set{padding-bottom:18px}summary h2{display:inline}details>.cmp{padding:10px 0 18px}
 .sg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}.sg .g{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sg label{font-size:14px;color:var(--dim)}.sg .m{grid-column:1/-1;font-size:14px}
 /* bars + chargers */
 .cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px 44px}
@@ -120,11 +120,11 @@ dialog::backdrop{background:#000000a6}
 
   <section id="setelan"><h2 style="margin-bottom:8px">Setelan perjalanan</h2><div class="set" id="setA"></div>
     <div style="padding-top:18px"><h3>Singgah atau menginap</h3><div id="sing"></div><button class="quiet" id="addS" style="margin-top:12px">Tambah tempat singgah</button></div>
-    <details style="margin-top:18px"><summary>Baterai dan charging</summary><div class="set" id="setB"></div></details>
-    <details><summary>Kecepatan, mobil, dan koreksi konsumsi</summary><div class="set" id="setC"></div><div id="kal"></div></details>
+    <details id="dBaterai" style="margin-top:18px"><summary>Baterai dan charging</summary><div class="set" id="setB"></div></details>
+    <details id="dMobil"><summary>Kecepatan, mobil, dan koreksi konsumsi</summary><div class="set" id="setC"></div><div id="kal"></div></details>
   </section>
 
-  <section id="banding"><h2 style="margin-bottom:14px">Bandingkan pilihan</h2><div class="cmp" id="cmp"></div></section>
+  <section id="banding"><details id="dBanding"><summary><h2>Bandingkan pilihan</h2></summary><div class="cmp" id="cmp"></div></details></section>
 
   <section id="spklu"><h2 style="margin-bottom:12px">SPKLU di kota</h2>
     <div class="chips" id="cw" style="margin:0 0 12px"></div>
@@ -1892,6 +1892,8 @@ $('regions').onclick=e=>{const r=e.target.dataset.r;if(r){S.reg=r;S.rute='';go()
 $('legP').onclick=()=>{leg='P';render()};$('legB').onclick=()=>{if(plan.B){leg='B';render()}};
 $('all').onclick=()=>{all=!all;render()};
 $('trip').onclick=e=>{const b=e.target.closest('button.st');if(b)stopSheet((leg==='B'?plan.B:plan.P).rows[+b.dataset.i])};
+{let o={};try{o=JSON.parse(localStorage.getItem('ev-buka')||'{}')||{}}catch(e){}   // remember which sections are open
+for(const id of['dBaterai','dMobil','dBanding']){const d=$(id);d.open=!!o[id];d.addEventListener('toggle',()=>{o[id]=d.open;try{localStorage.setItem('ev-buka',JSON.stringify(o))}catch(e){}})}}
 $('cmp').onclick=e=>{const b=e.target.closest('.b');if(!b)return;const d=b.dataset;if(d.rt!==undefined)S.rute=Engine.get('Daftar','A'+(2+ +d.rt));else if(d.tg)S.target=+d.tg;else if(d.sp)S.tol=+d.sp;else return;go();toast('Rencana dihitung ulang')};
 $('reset').onclick=()=>{const old=JSON.stringify(S);S=fresh();leg='P';all=false;go();$('toast').hidden=false;$('toast').innerHTML='Semua isian kembali ke awal. <button class="quiet" id="undo" style="color:inherit;border-color:currentColor;margin-left:8px">Batalkan</button>';clearTimeout(toast.h);toast.h=setTimeout(()=>$('toast').hidden=true,7000);$('undo').onclick=()=>{S=take(JSON.parse(old));$('toast').hidden=true;go()}};
 $('share').onclick=async()=>{const u=location.href.split('#')[0]+'#t='+enc(diff()),d={title:'EV Road Trip Planner',text:`${S.asal} → ${S.tujuan}`,url:u};try{if(navigator.share&&!framed)await navigator.share(d);else{await navigator.clipboard.writeText(u);toast('Link perjalanan disalin')}}catch(e){if(e.name!=='AbortError'){open('Link perjalanan',`<input id="lk" readonly value="${esc(u)}">`);$('lk').select()}}};
