@@ -104,6 +104,12 @@ dialog::backdrop{background:#000000a6}
 
 #pg{width:100%;margin-top:10px}#pg:disabled{opacity:.7}#pn{margin-top:10px;font-size:15px}
 .trip .ex{margin-top:6px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}.trip .ex b{background:var(--sign);color:var(--signink);font-weight:600;padding:2px 9px;border-radius:5px;margin-right:4px;white-space:nowrap}.trip .ex.out b{background:light-dark(#a3231b,#8f2018)}
+
+.dep{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.dep label{font-weight:600}
+.dep input{min-height:48px;padding:0 10px;font:inherit;font-weight:700;border:0;border-radius:8px;background:#fff;color:#111;color-scheme:light;width:auto}
+.dep button{flex:1 1 170px;min-height:48px;padding:0 12px;font:inherit;font-weight:700;border:1.5px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+.dep button.on{background:#fff;color:#111;border-color:#fff}
 </style></head><body>
 <header class="top"><div class="w">
   <div class="bar"><div class="ttl"><h1>EV Road Trip Planner</h1><p>Engineered by&nbsp;IB&nbsp;™</p></div><button id="share">Bagikan</button><button id="reset">Reset</button></div>
@@ -113,6 +119,7 @@ dialog::backdrop{background:#000000a6}
     <button class="pick" id="pt"><small>Ke</small><b id="nt"></b></button></div>
     <button id="swap" aria-label="Tukar asal dan tujuan"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/></svg></button></div>
   <button id="gps"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span id="gpst">Berangkat dari lokasi saya</span></button>
+  <div class="dep"><label for="jpt">Jam berangkat</label><input id="jpt" type="time"><button id="now">Berangkat sekarang</button></div>
   <p id="gpsn" role="status" hidden></p>
   <div class="chips" id="regions"></div>
 </div></header>
@@ -1854,7 +1861,12 @@ function field(f){const v=S[f.id];let c;
   else c=`<div class="unit"><input id="f_${f.id}" type="number" inputmode="${f.min<0?'text':'decimal'}" min="${f.min}" max="${f.max}"><span>${f.unit}</span></div>`;
   return`<div class="row${f.wide||f.pick?' wide':''}" id="r_${f.id}"><label for="f_${f.id}">${f.lb}${f.hint?`<small>${f.hint}</small>`:''}</label>${c}</div>`}
 $('setA').innerHTML=FA.map(field).join('');$('setB').innerHTML=FB.map(field).join('');$('setC').innerHTML=FC.map(field).join('');
-function sync(){for(const f of ALL){const e=$('f_'+f.id);if(f.pick){e.textContent=S.ke||'Kembali ke asal'}else if(document.activeElement!==e||f.opt)e.value=f.bool?(S[f.id]?'1':'0'):S[f.id];
+/* --- leave now: takes the phone's clock once, so the plan stays put while driving --- */
+const clock=()=>{const d=new Date();return[d.getHours(),d.getMinutes()].map(x=>String(x).padStart(2,'0')).join(':')};
+$('now').onclick=()=>{S.jp=clock();go();toast(`Berangkat ${S.jp}. Baterai saat pergi ${S.sp}%, ubah di Setelan bila beda.`)};
+$('jpt').onchange=e=>{if(e.target.value){S.jp=e.target.value;go()}};
+function sync(){if(document.activeElement!==$('jpt'))$('jpt').value=S.jp;const nw=S.jp===clock();$('now').classList.toggle('on',nw);$('now').setAttribute('aria-pressed',nw);
+  for(const f of ALL){const e=$('f_'+f.id);if(f.pick){e.textContent=S.ke||'Kembali ke asal'}else if(document.activeElement!==e||f.opt)e.value=f.bool?(S[f.id]?'1':'0'):S[f.id];
     $('r_'+f.id).classList.toggle('mod',S[f.id]!==DEF[f.id]);if(f.cus)$('r_'+f.id).hidden=S.mobil!==CUSTOM}
   for(const i of['ke','jb','sb'])$('r_'+i).hidden=S.jenis!=='pp'}
 for(const f of ALL){const e=$('f_'+f.id);if(f.pick){e.onclick=()=>picker('Tujuan pulang',S.ke,x=>{S.ke=x;go()},plan.none?null:plan.sh,'Kembali ke asal');continue}
