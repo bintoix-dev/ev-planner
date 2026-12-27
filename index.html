@@ -120,6 +120,7 @@ dialog::backdrop{background:#000000a6}
 .jb[aria-pressed=true]{background:var(--go);border-color:var(--go);color:var(--goink)}.jb[aria-pressed=true] small{color:inherit}
 .jr a.quiet{display:flex;align-items:center;justify-content:center;text-align:center;flex:0 0 118px;text-decoration:none;font-size:15px;line-height:1.25}
 #jkt{margin-top:24px;padding-bottom:8px}#jkt summary h2{display:inline}#jkt summary small{display:block;font-weight:400;color:var(--dim);font-size:15px;margin-top:2px}
+.jb .jc{display:block;font-weight:700;margin-top:4px}.jb .jn{font-weight:700;color:var(--bad)}
 </style></head><body>
 <header class="top"><div class="w">
   <div class="bar"><div class="ttl"><h1>EV Road Trip Planner</h1><p>Engineered by&nbsp;IB&nbsp;™</p></div><button id="share">Bagikan</button><button id="reset">Reset</button></div>
@@ -1729,9 +1730,10 @@ const CUSTOM=CARS[CARS.length-1],CR=CARS.length+2 /* workbook row of the custom 
 const DEF={asal:'Fresh Market Emerald',tujuan:'Yogyakarta (Malioboro)',jenis:'pp',ke:'',reg:'',rute:'',mobil:CARS[0],kwh:60,dc:50,kons:18,berat:1800,beban:300,jp:'06:00',sp:100,jb:'07:00',sb:'',tiba:45,margin:40,target:80,prio:100,tol:75,non:40,angin:0,mode:'auto',isi:true,kapal:50,kor:-25,singgah:[],stop:{},jkt:{o:'',i:''}};
 /* --- ways through Jakarta. The workbook has one distance (JORR); km and toll differences per origin are measured with Google Maps (jkt.js), out / in --- */
 let ready=false; // peta.js, loaded last, sets this
-const JV={mbz:{n:'MBZ + JORR',r:'Jalan Layang MBZ (KM 10–48) dan tol JORR',o:'-6.29228,106.80524',i:'-6.2924,106.80677',via:'JORR Pasar Minggu'},jr2:{n:'Cibitung (JORR 2)',r:'Tol Serpong–Cinere–Jagorawi–Cimanggis–Cibitung',o:'-6.38203,106.9263',i:'-6.3893,106.91111',via:'Tol Cimanggis–Cibitung'},dk:{n:'Dalam kota',r:'Tol dalam kota lewat Semanggi dan Cawang',o:'-6.21158,106.8066',i:'-6.21401,106.80865',via:'Tol dalam kota (Semanggi)'}};
-const JK={'Fresh Market Emerald':{jr2:[4,4,61500],dk:[8,8,19500]},'Bintaro Sektor 1':{jr2:[13,14,61500],dk:[1,10,19500]},'BSD City':{jr2:[-3,-3,61500],dk:[8,8,19500]},'Pamulang':{jr2:[0,0,61500],dk:[5,5,19500]},'Cinere':{jr2:[1,2,43000],dk:[8,8,19500]}};
-const JSKIP={mbz:/^Rest Area KM (19A|39A|42B|19B|6B) \(Tol Jakarta–Cikampek/,jr2:/^Rest Area KM (19A|19B|6B) \(Tol Jakarta–Cikampek/};
+const JV={mbz:{n:'MBZ + JORR',r:'Jalan Layang MBZ (KM 10–48) dan tol JORR',o:'-6.29228,106.80524',i:'-6.2924,106.80677',via:'JORR Pasar Minggu'},jr2:{n:'Cibitung (JORR 2)',r:'Tol Serpong–Cinere–Jagorawi–Cimanggis–Cibitung',o:'-6.38203,106.9263',i:'-6.3893,106.91111',via:'Tol Cimanggis–Cibitung'},dk:{n:'Dalam kota',r:'Tol dalam kota lewat Semanggi dan Cawang',o:'-6.21158,106.8066',i:'-6.21401,106.80865',via:'Tol dalam kota (Semanggi)'},ds:{n:'JORR + Antasari + JORR 2',r:'Tol JORR, Depok–Antasari, lalu Cimanggis–Cibitung',o:'-6.30953,106.80368|-6.38203,106.9263',i:'-6.3893,106.91111|-6.30953,106.80346',via:'Tol Cimanggis–Cibitung',via2:'Tol Depok–Antasari',no:'Tidak disarankan: memutar dan paling mahal'}};
+// [km out, km in, toll out, toll in]: km against MBZ + JORR; toll = sum of the 2026 class I tariffs, without Jakarta–Cikampek (Pondok Ranji 9.500, JORR 17.000, dalam kota 11.000, Jakarta–Tangerang 8.500, Kunciran–Serpong 21.500, Serpong–Cinere 18.500, Cinere–Jagorawi 15.000, Cimanggis–Cibitung 54.000, Depok–Antasari 13.500)
+const JK={'Fresh Market Emerald':{mbz:[0,0,26500,26500],jr2:[4,4,87500,87500],dk:[8,8,41000,46000],ds:[11,10,109000,109000]},'Bintaro Sektor 1':{mbz:[0,0,17000,17000],jr2:[13,14,97000,97000],dk:[1,10,11000,36500],ds:[11,10,99500,99500]},'BSD City':{mbz:[0,0,26500,26500],jr2:[-3,-3,97000,97000],dk:[8,8,46000,46000],ds:[11,11,109000,109000]},'Pamulang':{mbz:[0,0,17000,17000],jr2:[0,0,87500,87500]},'Cinere':{mbz:[0,0,17000,17000],jr2:[1,2,69000,69000]}};
+const JSKIP={mbz:/^Rest Area KM (19A|39A|42B|19B|6B) \(Tol Jakarta–Cikampek/,jr2:/^Rest Area KM (19A|19B|6B) \(Tol Jakarta–Cikampek/};JSKIP.ds=JSKIP.jr2;
 const RA57='Rest Area KM 57A (Tol Jakarta–Cikampek)',RA62='Rest Area KM 62B (Tol Jakarta–Cikampek)';
 const fresh=()=>JSON.parse(JSON.stringify(DEF));let S=fresh(),leg='P',all=false,plan=null,near='t',shown=8,errs='';
 const known=new Set([].concat(...REG.map(r=>LISTS[r])));
@@ -1791,7 +1793,7 @@ function calc(SG){
   if(S.rute&&![...Array(15)].some((_,i)=>Engine.base('Daftar','A'+(2+i))===S.rute))S.rute=''; // a route name saved by an older version
   put(sh,'C4',S.rute||Engine.base(sh,'C4'));put(sh,'C5',S.asal);put(sh,'C6',S.tujuan);put(sh,'C7',S.jenis==='pp'?'Pergi & pulang':'Pergi saja');
   const ke=S.ke&&SETS[sh].has(S.ke)&&S.ke!==S.asal?S.ke:'';put(sh,'C8',ke);
-  const jl={P:[S.asal,S.tujuan],B:[S.tujuan,ke||S.asal]};jput(...jl.P);if(S.jenis==='pp')jput(...jl.B);const jv=d=>S.jkt[jdir(...jl[d])]||'';
+  const jl={P:[S.asal,S.tujuan],B:[S.tujuan,ke||S.asal]};jput(...jl.P);if(S.jenis==='pp')jput(...jl.B);const jv=d=>{const x=jdir(...jl[d]),v=x&&S.jkt[x];return v&&JK[jl[d][x==='o'?0:1]][v]?v:''};
   put(sh,'C9',S.mobil);if(S.mobil===CUSTOM){put('Mobil','B'+CR,S.kwh);put('Mobil','C'+CR,S.dc);put('Mobil','D'+CR,S.kons);put('Mobil','E'+CR,S.berat)}
   put(sh,'C14',S.beban);put(sh,'C15',day(S.jp));put(sh,'C16',f(S.sp));put(sh,'C17',day(S.jb));
   put(sh,'C18',S.sb===''?'Auto ✅':'Manual');put(sh,'C19',S.sb===''?1:f(S.sb));put(sh,'C20',f(S.tiba));put(sh,'C21',f(S.margin));put(sh,'C22',f(S.target));
@@ -1803,7 +1805,7 @@ function calc(SG){
   if(Object.keys(S.stop).length||jv('P')||jv('B')){for(const d of['P','B']){const q=d==='P'?sh:PUL[sh],r0=d==='P'?61:58,o0=d==='P'?61:156;
     for(let i=0;i<90;i++){const n=Engine.get(q,'B'+(r0+i)),o=JSKIP[jv(d)]?.test(n)?{m:'Lewati'}:S.stop[d+'|'+n];if(o){if(o.m)put(sh,'T'+(o0+i),o.m);if(o.u)put(sh,'U'+(o0+i),f(o.u));if(o.v||o.v===0)put(sh,'V'+(o0+i),o.v)}}}Engine.clear()}
   const G=(q,a)=>Engine.get(q,a);
-  const jtol=d=>{const x=jdir(...jl[d]),v=x&&S.jkt[x];if(!v)return 0;const m=(JK[jl[d][x==='o'?0:1]][v]);return m?m[2]-600*m[x==='o'?0:1]:0}; // the workbook already adds about Rp600 per km
+  const jtol=d=>{const x=jdir(...jl[d]),h=jl[d][x==='o'?0:1],m=x&&JK[h][S.jkt[x]];if(!m)return 0;const k=x==='o'?0:1;return m[2+k]-JK[h].mbz[2+k]-600*m[k]}; // the workbook already adds about Rp600 per km
   const read=(d)=>{const q=d==='P'?sh:PUL[sh],r0=d==='P'?61:58,rows=[];
     for(let r=r0;r<r0+90;r++){if(!isnum(G(q,'AB'+r)))break;const o={};for(const[k,c]of Object.entries({nama:'B',jenis:'C',daya:'D',km:'E',tiba:'I',soc:'J',kw:'K',ch:'M',soc2:'N',kwh:'O',eff:'P',cm:'Q',makan:'R',henti:'S',pergi:'W',hari:'X',st:'Y',fas:'Z',poi:'AA',akhir:'AG',tol:'DH',rek:'DE',rek2:'DG',sim:'DD'}))o[k]=G(q,c+r);
       o.ch=o.ch==='Ya';o.fas=clean(o.fas);o.poi=clean(o.poi);o.key=d+'|'+o.nama;o.sing=o.jenis==='Transit / singgah';o.kapal=String(o.nama).startsWith('Kapal');o.first=o.jenis==='Asal';o.last=o.akhir===1;o.set=S.stop[o.key];if(!JSKIP[jv(d)]?.test(o.nama)||o.ch||o.first||o.last)rows.push(o)}
@@ -1864,14 +1866,15 @@ function render(){
   if(ready)jakarta(L);singgah(R);cities();
   $('print').innerHTML='';const u=matchMedia('print');if(u.matches)printed()}
 let jfrom='';try{jfrom=localStorage.getItem('ev-cek')==='gps'?'gps':''}catch(e){} // live check starts at the reference point or at the phone
-function jakarta(L){const e=$('jkt'),d=L&&L.ok&&L.jd;e.hidden=!d;if(!d)return;const h=L.rows[d==='o'?0:L.rows.length-1].nama,cur=S.jkt[d];
+function jakarta(L){const e=$('jkt'),d=L&&L.ok&&L.jd;e.hidden=!d;if(!d)return;const h=L.rows[d==='o'?0:L.rows.length-1].nama,cur=JK[h][S.jkt[d]]?S.jkt[d]:'',k=d==='o'?0:1;
   const url=v=>'https://www.google.com/maps/dir/?api=1'+(jfrom?'':'&origin='+encodeURIComponent(d==='o'?gp(h):RAX[RA62].join()))+'&destination='+encodeURIComponent(d==='o'?RAX[RA57].join():gp(h))+(v?'&waypoints='+encodeURIComponent(JV[v][d]):'')+'&travelmode=driving';
-  const df=v=>{const m=JK[h][v];if(!m)return'Jarak patokan planner';const k=m[d==='o'?0:1];return`${k?`${k>0?'+':'−'}${Math.abs(k)} km`:'Jarak sama'}, tol sekitar +${rp(m[2])}`};
-  e.innerHTML=`<summary><h2>Lewat mana di Jakarta?</h2><small>${cur?JV[cur].n:'Otomatis'}. Ketuk untuk pilih dan cek macet</small></summary><p class="dimp">${d==='o'?`Dari ${esc(h)} sampai KM 57`:`Dari KM 62 sampai ${esc(h)}`}. Selisih jarak dan tol dibanding MBZ + JORR, perkiraan.</p>
+  const df=v=>{const m=JK[h][v],b=JK[h].mbz,km=m[k],t=m[2+k]-b[2+k],x=t+km*450,rb=n=>`${n<0?'−':'+'}${rp(Math.abs(n))}`; // Rp450 of electricity per km
+    return`<span class="jc">Tol ±${rp(m[2+k])}</span>${v==='mbz'?'<small>Patokan pembanding</small>':`<small>Tambahan ${rb(x)}, jarak ${km?`${km>0?'+':'−'}${Math.abs(km)} km`:'sama'}</small>`}`};
+  e.innerHTML=`<summary><h2>Lewat mana di Jakarta?</h2><small>${cur?JV[cur].n:'Otomatis'}. Ketuk untuk pilih dan cek macet</small></summary><p class="dimp">${d==='o'?`Dari ${esc(h)} sampai KM 57`:`Dari KM 62 sampai ${esc(h)}`}. Tambahan biaya (tol dan listrik) dihitung dibanding MBZ + JORR. Semua perkiraan, belum termasuk tol Jakarta–Cikampek.</p>
   <div class="chips" role="group" aria-label="Cek kondisi mulai dari" style="align-items:center"><span>Cek mulai dari</span><button class="chip" data-jf="" aria-pressed="${!jfrom}">${d==='o'?esc(h):'KM 62'}</button><button class="chip" data-jf="gps" aria-pressed="${!!jfrom}">Posisi saya</button></div>
   <div class="jr"><button class="jb" data-j="" aria-pressed="${!cur}"><b>Otomatis</b><small>Google Maps yang memilih</small></button><a class="quiet" href="${esc(url(''))}" target="_blank" rel="noopener">Cek kondisi sekarang</a></div>
-  ${Object.keys(JV).map(v=>`<div class="jr"><button class="jb" data-j="${v}" aria-pressed="${cur===v}"><b>${JV[v].n}</b><small>${JV[v].r}. ${df(v)}</small></button><a class="quiet" href="${esc(url(v))}" target="_blank" rel="noopener">Cek kondisi sekarang</a></div>`).join('')}
-  <p class="dimp">"Cek kondisi sekarang" membuka Google Maps dengan waktu tempuh dan macet saat itu. ${jfrom?`Untuk dipakai di jalan, sebelum ${d==='o'?'masuk JORR':'KM 48 (MBZ) atau exit Cibitung'}. Google Maps langsung ke ${d==='o'?'KM 57':esc(h)}, tanpa stop charging dari rencana. `:''}${cur==='mbz'?`Lewat MBZ tidak bisa mampir ke rest area ${d==='o'?'KM 19A dan 39A':'KM 42B, 19B, dan 6B'}, jadi tidak dipakai di rencana. Pastikan rute di Google Maps menyebut Jalan Layang MBZ, karena Maps bisa memilih jalur bawah.`:cur==='jr2'?`Lewat Cibitung tidak melewati rest area ${d==='o'?'KM 19A':'KM 19B dan 6B'}, jadi tidak dipakai di rencana.`:d==='i'?'Putuskan sebelum KM 48, karena dari MBZ tidak bisa belok ke Cibitung.':''}</p>`;
+  ${Object.keys(JV).filter(v=>JK[h][v]).map(v=>`<div class="jr"><button class="jb" data-j="${v}" aria-pressed="${cur===v}"><b>${JV[v].n}</b><small>${JV[v].r}</small>${df(v)}${JV[v].no?`<small class="jn">${JV[v].no}</small>`:''}</button><a class="quiet" href="${esc(url(v))}" target="_blank" rel="noopener">Cek kondisi sekarang</a></div>`).join('')}
+  <p class="dimp">"Cek kondisi sekarang" membuka Google Maps dengan waktu tempuh dan macet saat itu. ${jfrom?`Untuk dipakai di jalan, sebelum ${d==='o'?'masuk JORR':'KM 48 (MBZ) atau exit Cibitung'}. Google Maps langsung ke ${d==='o'?'KM 57':esc(h)}, tanpa stop charging dari rencana. `:''}${cur==='mbz'?`Lewat MBZ tidak bisa mampir ke rest area ${d==='o'?'KM 19A dan 39A':'KM 42B, 19B, dan 6B'}, jadi tidak dipakai di rencana. Pastikan rute di Google Maps menyebut Jalan Layang MBZ, karena Maps bisa memilih jalur bawah.`:cur==='jr2'||cur==='ds'?`Lewat Cibitung tidak melewati rest area ${d==='o'?'KM 19A':'KM 19B dan 6B'}, jadi tidak dipakai di rencana.`:d==='i'?'Putuskan sebelum KM 48, karena dari MBZ tidak bisa belok ke Cibitung.':''}</p>`;
   e.querySelectorAll('[data-jf]').forEach(b=>b.onclick=()=>{jfrom=b.dataset.jf;try{localStorage.setItem('ev-cek',jfrom)}catch(x){}jakarta(L)});
   e.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{S.jkt[d]=b.dataset.j;const k=leg;go();if(plan.B||k==='P'){leg=k;render()}})}
 function compare(R){const T=R.sh===RT,d='Detail '+R.sh,G=a=>Engine.get(d,a),c=T?['B','E','F','G','H','I','J']:['H','K','L','M','N','O','P'],A=T?5:24,B=T?21:40,C=T?26:45,ro=[];
@@ -2103,7 +2106,7 @@ function mpPts(L){const r=L.rows.map((q,i)=>({q,i})),o=[...r];
   for(const [n,nama,xy,skip,exit,only] of VIA){const x=r.find(p=>p.q.nama===n);if(!x||only&&!r.some(p=>only.test(p.q.nama)))continue;if(skip&&r.some(p=>skip.test(p.q.nama)&&mpStop(p.q)))continue;
     let before=1;if(exit==='@')before=!x.q.first;else if(exit){const e=r.find(p=>p.q.nama===exit);if(!e)continue;before=e.i<x.i}
     o.splice(o.indexOf(x)+(before?0:1),0,{q:{nama,xy,via:1},i:before?x.i-1:x.i})}
-  if(L.jv){const w={q:{nama:JV[L.jv].via,xy:JV[L.jv][L.jd],via:1,jkt:1},i:0};if(L.jd==='o')o.splice(1,0,w);else{w.i=r.length-2;o.splice(o.length-1,0,w)}}
+  if(L.jv){const j=JV[L.jv],x=j[L.jd].split('|'),n=x.length<2?[j.via]:L.jd==='o'?[j.via2,j.via]:[j.via,j.via2],w=x.map((xy,k)=>({q:{nama:n[k],xy,via:1},i:L.jd==='o'?0:r.length-2}));o.splice(L.jd==='o'?1:o.length-1,0,...w)}
   return o.filter(p=>p.q.via||mpStop(p.q))}
 function stages(L){const r=L.rows,o=[],P=mpPts(L);let k=0,a=0;
   while(k<P.length-1){let e=Math.min(k+WMAX+1,P.length-1);while(P[e].q.via)e--;                 // a stage never ends at a pass-through point
