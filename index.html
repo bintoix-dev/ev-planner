@@ -1937,17 +1937,53 @@ $('ver').textContent=`Engineered by Irfan B. Dihitung dengan rumus workbook ${VE
 go();
 if('serviceWorker'in navigator&&!framed&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* --- Google Maps: the planned stops as links or QR codes --- */
-/* Rest areas go by coordinates (right side of the road); everything else by a name Google Maps can find, since listed charger points can be off. */
-const QM={'SCBD (Sudirman)':'SCBD Sudirman, Jakarta','Wates (Kab. Kediri)':'Wates, Kediri','Pasar Baru (Jakarta)':'Pasar Baru, Jakarta','Parung (Bogor)':'Parung, Bogor','Kuningan (pusat kota)':'Kuningan, Jawa Barat','Batang (pusat kota)':'Batang, Jawa Tengah','Kediri':'Kota Kediri, Jawa Timur','Solo (pusat kota)':'Surakarta, Jawa Tengah','Serang (pusat kota)':'Kota Serang, Banten','SPKLU PLN ULP Cipayung (120 kW)':'SPKLU PLN ULP Cipayung, Bogor','Bintaro Sektor 1':'Bintaro Sektor 1, Jakarta Selatan','Grogol':'Grogol, Jakarta Barat','Slipi':'Slipi, Jakarta Barat','Sunter':'Sunter, Jakarta Utara','Cilandak':'Cilandak, Jakarta Selatan','Kemayoran':'Kemayoran, Jakarta Pusat','Rawamangun':'Rawamangun, Jakarta Timur','Tanjung Priok':'Tanjung Priok, Jakarta Utara','Monas':'Monas, Jakarta','Pamulang':'Pamulang, Tangerang Selatan','Cinere':'Cinere, Depok','Lovina':'Lovina, Bali','Kuta':'Kuta, Bali',
-'Fresh Market Emerald':'Fresh Market Emerald, Tangerang Selatan','Pondok Indah Mall':'Pondok Indah Mall, Jakarta','Cibubur (Kota Wisata / CBD)':'Kota Wisata Cibubur','Merak (Pelabuhan)':'Pelabuhan Merak','Bakauheni (Pelabuhan)':'Pelabuhan Bakauheni','Gilimanuk (pelabuhan)':'Pelabuhan Gilimanuk',
+/* Rest areas, chargers, Dieng and Bromo go by coordinates: when Google Maps can't tell which place a name means, it silently drops that stop and the ones after it. Cities and toll gates go by name. */
+const QM={'Anyer':'Pantai Anyer, Serang','Yogyakarta (Parangtritis)':'Pantai Parangtritis','Karanganyar':'Alun-Alun Karanganyar','Probolinggo':'Alun-Alun Kota Probolinggo','Probolinggo (pusat kota)':'Alun-Alun Kota Probolinggo','Pasuruan (pusat kota)':'Alun-Alun Kota Pasuruan','Banjarnegara (pusat kota)':'Alun-Alun Banjarnegara','Bandar Lampung (pusat kota)':'Tugu Adipura Bandar Lampung','Jombang (pusat kota)':'Alun-Alun Jombang','Bogor (pusat kota)':'Balai Kota Bogor','SCBD (Sudirman)':'SCBD Sudirman, Jakarta','Wates (Kab. Kediri)':'Wates, Kediri','Pasar Baru (Jakarta)':'Pasar Baru, Jakarta','Parung (Bogor)':'Parung, Bogor','Kuningan (pusat kota)':'Kuningan, Jawa Barat','Batang (pusat kota)':'Alun-Alun Batang','Kediri':'Alun-Alun Kota Kediri','Solo (pusat kota)':'Surakarta, Jawa Tengah','Serang (pusat kota)':'Kota Serang, Banten','SPKLU PLN ULP Cipayung (120 kW)':'SPKLU PLN ULP Cipayung, Bogor','Bintaro Sektor 1':'Bintaro Sektor 1, Jakarta Selatan','Grogol':'Grogol, Jakarta Barat','Slipi':'Slipi, Jakarta Barat','Sunter':'Sunter, Jakarta Utara','Cilandak':'Cilandak, Jakarta Selatan','Kemayoran':'Kemayoran, Jakarta Pusat','Rawamangun':'Rawamangun, Jakarta Timur','Tanjung Priok':'Tanjung Priok, Jakarta Utara','Monas':'Monas, Jakarta','Pamulang':'Pamulang, Tangerang Selatan','Cinere':'Cinere, Depok','Lovina':'Lovina, Bali','Kuta':'Kuta, Bali',
+'Fresh Market Emerald':'Fresh Market Emerald, Tangerang Selatan','Pondok Indah Mall':'Pondok Indah Mall, Jakarta','Cibubur (Kota Wisata / CBD)':'Living World Kota Wisata Cibubur','Merak (Pelabuhan)':'Pelabuhan Merak','Bakauheni (Pelabuhan)':'Pelabuhan Bakauheni','Gilimanuk (pelabuhan)':'Pelabuhan Gilimanuk',
 'Kertajati / Majalengka (exit Kertajati)':'Gerbang Tol Kertajati','Besuki (ujung Tol Probowangi)':'Gerbang Tol Besuki','Situbondo (Utama Raya)':'Rest Area Utama Raya Situbondo','Solo (Kartasura)':'Kartasura, Sukoharjo','Pare (Kampung Inggris)':'Kampung Inggris Pare, Kediri','Kepanjen (Malang selatan)':'Kepanjen, Malang','Yogyakarta (Pantai GK)':'Pantai Baron, Gunungkidul','Yogyakarta (Gunungkidul)':'Wonosari, Gunungkidul','Yogyakarta (Prambanan)':'Candi Prambanan',
-'Bogor (Babakan Madang)':'Babakan Madang, Bogor','Bogor (Taman Safari)':'Taman Safari Bogor','Cianjur (Puncak Pass)':'Puncak Pass, Cianjur','Cianjur (Cipanas ⚠ via Puncak 2)':'Cipanas, Cianjur','Bogor (Sukamakmur ⚠ Puncak 2)':'Sukamakmur, Bogor','Bogor (Puncak 2 ⚠ titik tertinggi)':'Jalur Puncak 2, Sukamakmur, Bogor','Sentul (Sentul City)':'Sentul City, Bogor','Wonosobo (Kejajar, via Parakan)':'Kejajar, Wonosobo','Sukabumi (via Parungkuda, non-tol)':'Sukabumi, Jawa Barat','Klaten (exit Prambanan)':'Gerbang Tol Prambanan',
+'Bogor (Babakan Madang)':'Babakan Madang, Bogor','Bogor (Taman Safari)':'Taman Safari Bogor','Cianjur (Puncak Pass)':'Puncak Pass, Cianjur','Cianjur (Cipanas ⚠ via Puncak 2)':'Cipanas, Cianjur','Bogor (Sukamakmur ⚠ Puncak 2)':'Sukamakmur, Bogor','Bogor (Puncak 2 ⚠ titik tertinggi)':'Jalur Puncak 2, Sukamakmur, Bogor','Sentul (Sentul City)':'AEON Mall Sentul City','Wonosobo (Kejajar, via Parakan)':'Kejajar, Wonosobo','Sukabumi (via Parungkuda, non-tol)':'Sukabumi, Jawa Barat','Klaten (exit Prambanan)':'Gerbang Tol Prambanan',
 'Bromo ⭐ (exit Probolinggo)':'Cemoro Lawang, Probolinggo','Bromo (exit Pasuruan)':'Wonokitri, Tosari, Pasuruan','Bromo (exit Malang)':'Gubugklakah, Poncokusumo, Malang',
 'SPKLU Grand Watu Dodol (30 kW)':'SPKLU Grand Watu Dodol, Banyuwangi','SPKLU PLN ULP Negara (120 kW)':'SPKLU PLN ULP Negara, Jembrana','SPKLU Munggu (Jl. Raya Munggu, Mengwi)':'SPKLU Jl. Raya Munggu, Mengwi','SPKLU Puspem Badung (Mangupura)':'SPKLU Puspem Badung','SPKLU Denpasar (Teuku Umar Barat / Dauh Puri / Hayam Wuruk)':'SPKLU Teuku Umar Barat, Denpasar','SPKLU Kuta (Beachwalk / Jl. Raya Kuta 25B)':'SPKLU Beachwalk, Kuta','SPKLU Benoa (Kuta Selatan)':'SPKLU Benoa Square, Jimbaran','SPKLU Seririt (Jl. P.B. Sudirman 96)':'SPKLU PLN ULP Seririt','SPKLU Singaraja (Jl. Gajah Mada / Banjar Jawa)':'SPKLU Jl. Gajah Mada, Singaraja',
 'SPKLU PLN UP3 Kediri (Jl. Basuki Rahmat)':'SPKLU PLN UP3 Kediri','SPKLU UIN Syekh Wasil Kediri (Ngronggo)':'SPKLU UIN Syekh Wasil Kediri','SPKLU UNISKA Kediri (Manisrenggo)':'SPKLU UNISKA Kediri','SPKLU PLN ULP Blitar (Jl. PB Sudirman)':'SPKLU PLN ULP Blitar','SPKLU EVCity Wonosobo 120 kW (via Parakan)':'SPKLU EVCity PLN ULP Wonosobo','SPKLU Pelabuhan Merak (100 kW)':'SPKLU Pelabuhan Eksekutif Merak','SPKLU PLN UIW S2JB Rivai (Palembang, 180 kW)':'SPKLU PLN UIW S2JB Rivai, Palembang','SPKLU Soka (Selemadeg, 100 kW)':'SPKLU Rest Area Soka, Selemadeg, Tabanan','SPKLU Gerokgak (60 kW)':'SPKLU PLN Kantor Jaga Gerokgak, Buleleng','SPKLU Pospol Hoegeng Gadog (120 kW)':'SPKLU Pospol Hoegeng Gadog, Bogor'};
+/* Points for stops whose name Google Maps may not find (spklu.web.id, OpenStreetMap) */
+const QXY={'Bintaro Sektor 1':'-6.269,106.756',
+"Dieng ⭐ (exit Pejagan)":'-7.20556,109.91101',
+"Bromo ⭐ (exit Probolinggo)":'-7.92311,112.96464',
+"Bromo (exit Pasuruan)":'-7.89059,112.91045',
+"Bromo (exit Malang)":'-8.02045,112.83793',
+"Situbondo (Utama Raya)":'-7.72387,113.62071',
+"SPKLU EVCity PLN ULP Wonosobo (120 kW)":'-7.36891,109.89999',
+"SPKLU EVCity Wonosobo 120 kW (via Parakan)":'-7.36891,109.89999',
+"SPKLU EVCity UP3 Purwokerto (120 kW)":'-7.42522,109.23156',
+"SPKLU PLN UP3 Situbondo (180 kW)":'-7.71274,113.99723',
+"SPKLU Grand Watu Dodol (30 kW)":'-8.08748,114.41643',
+"SPKLU PLN ULP Negara (120 kW)":'-8.36039,114.62519',
+"SPKLU Soka (Selemadeg, 100 kW)":'-8.52916,114.99677',
+"SPKLU Gerokgak (60 kW)":'-8.18532,114.78942',
+"SPKLU Seririt (Jl. P.B. Sudirman 96)":'-8.19262,114.94107',
+"SPKLU Singaraja (Jl. Gajah Mada / Banjar Jawa)":'-8.11436,115.09174',
+"SPKLU Munggu (Jl. Raya Munggu, Mengwi)":'-8.62445,115.12351',
+"SPKLU Puspem Badung (Mangupura)":'-8.60247,115.18039',
+"SPKLU Denpasar (Teuku Umar Barat / Dauh Puri / Hayam Wuruk)":'-8.68205,115.19163',
+"SPKLU Kuta (Beachwalk / Jl. Raya Kuta 25B)":'-8.71694,115.16881',
+"SPKLU Benoa (Kuta Selatan)":'-8.7612,115.17932',
+"SPKLU PLN UP3 Kediri (Jl. Basuki Rahmat)":'-7.81354,112.01415',
+"SPKLU UIN Syekh Wasil Kediri (Ngronggo)":'-7.84649,112.02492',
+"SPKLU UNISKA Kediri (Manisrenggo)":'-7.84501,112.00642',
+"SPKLU PLN ULP Ngadiluwih (AC 22 kW)":'-7.87994,111.99929',
+"SPKLU PLN ULP Srengat (AC 22 kW)":'-8.06533,112.07705',
+"SPKLU PLN ULP Tulungagung (alternatif, belok ±12 km)":'-8.05597,111.90005',
+"SPKLU PLN ULP Blitar (Jl. PB Sudirman)":'-8.0994,112.17174',
+"SPKLU Pelabuhan Merak (100 kW)":'-5.93569,105.99986',
+"SPKLU PLN UIW S2JB Rivai (Palembang, 180 kW)":'-2.97912,104.74828',
+"SPKLU Pospol Hoegeng Gadog (120 kW)":'-6.65536,106.85883',
+"SPKLU PLN ULP Cipayung (120 kW)":'-6.65052,106.89581',
+"SPKLU UCI Aston Puncak Ciloto (120 kW)":'-6.7127,107.0109',
+"SPKLU PLN UP3 Cianjur (50 kW)":'-6.81372,107.13683',
+"SPKLU BYD Arista Sentul City (120 kW)":'-6.56708,106.85091'};
 let TJ={};try{TJ=JSON.parse(localStorage.getItem('ev-alamat')||'{}')||{}}catch(e){}          // exact addresses typed by the user; only on this device
 const gq=n=>{let m;return QM[n]||(/^Rest Area/.test(n)?n.replace(/[()]/g,''):/^Dieng/.test(n)?'Dieng Plateau':(m=/^(.*?) \(exit (.*?)\)$/.exec(n))?`Gerbang Tol ${m[2]}${m[2].includes(m[1])?'':', '+m[1]}`:/^SPKLU/.test(n)?n.replace(/ \([^)]*\)$/,''):(m=/^(.*?) \((.*?)\)$/.exec(n))?(m[2]==='pusat kota'?m[1]+', Indonesia':m[2]+', '+m[1]):n+', Indonesia')};
-const gp=n=>TJ[n]||(RAX[n]?RAX[n].join(','):gq(n));
+const gp=n=>TJ[n]||(RAX[n]?RAX[n].join(','):QXY[n]||(/^Dieng/.test(n)?QXY['Dieng ⭐ (exit Pejagan)']:gq(n)));
 const WMAX=3;let mpFrom='gps';                                                                 // Google accepts 3 stops per link on phones
 function stages(L){const r=L.rows,o=[];let from=r[0],w=[],a=0;
   const end=(q,i)=>{o.push({from,w,to:q,out:r.slice(a,i+1).filter(x=>/KELUAR TOL/.test(x.tol||'')&&!x.last).map(x=>x.nama)});from=q;w=[];a=i+1};
@@ -1961,7 +1997,7 @@ function peta(){const L=curL();if(!L||!L.ok)return;const G=stages(L),Z=L.rows[L.
   <h3 class="gl">Mulai dari</h3><div class="chips" style="margin:6px 0 4px"><button class="chip" data-f="gps" aria-pressed="${mpFrom==='gps'}">Posisi saya</button><button class="chip" data-f="asal" aria-pressed="${mpFrom==='asal'}">Titik asal rencana</button></div><p class="dimp">${mpFrom==='gps'?'Siap jalan: di Google Maps tinggal tekan Mulai.':'Untuk melihat rutenya dulu dari rumah.'}</p>
   ${G.map((s,i)=>`<section class="stg"><h3>${G.length>1?`Tahap ${i+1}: `:''}${G.length>1?"sampai":"Sampai"} ${esc(short(s.to.nama))}</h3><ol>${[...s.w,s.to].map(q=>`<li>${esc(q.nama)}${why(q)?` <small>${why(q)}</small>`:''}</li>`).join('')}</ol>
   ${s.out.length?`<p class="dimp">Di rencana ini keluar tol di ${esc(s.out.join(', '))}.</p>`:''}<div class="chips" style="margin:10px 0 0"><a class="act" href="${esc(gurl(s))}" target="_blank" rel="noopener">Buka di Google Maps</a><button class="quiet" data-q="${i}">Kode QR</button></div></section>`).join('')}
-  <p class="dimp">Membuka web ini di layar mobil (Android Auto)? Pakai Kode QR, pindai dengan HP, lalu tekan Mulai di HP. Google Maps bisa memilih jalan yang berbeda dari rencana ini, jadi cek dulu rutenya.</p>`);
+  <p class="dimp">Membuka web ini di layar mobil (Android Auto)? Pakai Kode QR, pindai dengan HP, lalu tekan Mulai di HP. Google Maps bisa memilih jalan yang berbeda dari rencana ini, jadi cek dulu rutenya dan pastikan semua titik di atas muncul.</p>`);
   const sv=()=>{const v=$('ga').value.trim();if(/^https?:/i.test(v)){toast('Tautan belum bisa dipakai. Tulis nama tempat atau alamatnya.');return}if(v)TJ[Z]=v;else delete TJ[Z];try{localStorage.setItem('ev-alamat',JSON.stringify(TJ))}catch(e){}peta();toast(v?'Alamat tujuan dipakai':'Alamat tujuan dihapus')};
   if($('ga')){$('gs').onclick=sv;$('ga').onkeydown=e=>{if(e.key==='Enter')sv()}}
   $('db').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{mpFrom=b.dataset.f;peta()});
