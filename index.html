@@ -2095,7 +2095,7 @@ let TJ={};try{TJ=JSON.parse(localStorage.getItem('ev-alamat')||'{}')||{}}catch(e
 const gq=n=>{let m;return QM[n]||(/^Rest Area/.test(n)?n.replace(/[()]/g,''):/^Dieng/.test(n)?'Dieng Plateau':(m=/^(.*?) \(exit (.*?)\)$/.exec(n))?`Gerbang Tol ${m[2]}${m[2].includes(m[1])?'':', '+m[1]}`:/^SPKLU/.test(n)?n.replace(/ \([^)]*\)$/,''):(m=/^(.*?) \((.*?)\)$/.exec(n))?(m[2]==='pusat kota'?m[1]+', Indonesia':m[2]+', '+m[1]):n+', Indonesia')};
 const gp=n=>TJ[n]||(RAX[n]?RAX[n].join(','):QXY[n]||(/^Dieng/.test(n)?QXY['Dieng ⭐ (exit Pejagan)']:gq(n)));
 const gz=q=>q.xy||gp(q.nama);
-const WMAX=3;let mpFrom='gps';                                                                 // Google accepts 3 stops per link on phones
+let WMAX=9,mpFrom='gps';try{if(localStorage.getItem('ev-titik')==='3')WMAX=3}catch(e){} // Google's limits per link: 9 stops in the app and on computers, 3 in phone and car browsers
 /* Roads the plan takes but Google Maps would swap for a shorter one: pass-through points (on the main road) that keep it on the planned exit.
    [row of the plan, name, point, skip when one of these is already a stop, exit row the point must stay next to, only when the plan also has this row]
    Exit '@': the row is the destination itself, so the point goes on its access road (before it, or after it when the trip starts there). */
@@ -2119,10 +2119,11 @@ const gurl=s=>'https://www.google.com/maps/dir/?api=1'+(mpFrom==='asal'?'&origin
 const curL=()=>plan.none?null:leg==='B'&&plan.B?plan.B:plan.P;
 const why=q=>q.last&&AT[q.nama]?'sampai '+AT[q.nama]:q.via?'cuma lewat, tidak dijadwalkan berhenti':q.ch?`charge ${pct(q.soc)} → ${pct(q.soc2)}`:q.sing?'singgah':q.makan>0?'istirahat':'';
 function peta(){const L=curL();if(!L||!L.ok)return;const G=stages(L),Z=L.rows[L.rows.length-1].nama,exact=!!RAX[Z];
-  open('Buka rute di Google Maps',`<p>${esc(L.rows[0].nama)} ke ${esc(Z)}${leg==='B'?' (pulang)':''}. ${G.length>1?`Google Maps di HP menerima paling banyak ${WMAX} perhentian per tautan, jadi rute ini dibagi ${G.length} tahap. Buka tahap berikutnya setelah sampai.`:''}</p>
+  open('Buka rute di Google Maps',`<p>${esc(L.rows[0].nama)} ke ${esc(Z)}${leg==='B'?' (pulang)':''}. ${G.length>1?`Google Maps menerima paling banyak ${WMAX} titik per tautan${WMAX===3?' di browser':''}, jadi rute ini dibagi ${G.length} tahap. Buka tahap berikutnya setelah sampai.`:''}</p>
   ${road(L)?`<p><b>Jalurnya:</b> ${esc(road(L))}.</p>`:''}
   ${exact?'':`<label class="gl" for="ga">Alamat tujuan yang pasti (opsional)</label><div class="ga"><input id="ga" type="text" autocomplete="off" enterkeyhint="done" placeholder="${esc(gq(Z))}" value="${esc(TJ[Z]||'')}"><button class="quiet" id="gs">Simpan</button></div><p class="dimp">Contoh: nama hotel atau alamat rumah. Hanya disimpan di perangkat ini.</p>`}
   <h3 class="gl">Mulai dari</h3><div class="chips" style="margin:6px 0 4px"><button class="chip" data-f="gps" aria-pressed="${mpFrom==='gps'}">Posisi saya</button><button class="chip" data-f="asal" aria-pressed="${mpFrom==='asal'}">Titik asal rencana</button></div><p class="dimp">${mpFrom==='gps'?'Siap jalan: di Google Maps tinggal tekan Mulai.':'Untuk melihat rutenya dulu dari rumah.'}</p>
+  ${mpPts(L).length>5?`<h3 class="gl">Titik per tautan</h3><div class="chips" style="margin:6px 0 4px"><button class="chip" data-w="9" aria-pressed="${WMAX===9}">Sampai 9 (aplikasi)</button><button class="chip" data-w="3" aria-pressed="${WMAX===3}">Bagi per 3 (browser)</button></div><p class="dimp">Kalau tautan terbuka di browser atau layar mobil dan sebagian titik hilang, pakai yang per 3.</p>`:''}
   ${G.map((s,i)=>`<section class="stg"><h3>${G.length>1?`Tahap ${i+1}: `:''}${G.length>1?"sampai":"Sampai"} ${esc(short(s.to.nama))}</h3><ol>${[...s.w,s.to].map(q=>`<li>${esc(q.nama)}${why(q)?` <small>${why(q)}</small>`:''}</li>`).join('')}</ol>
   ${s.out.length?`<p class="dimp">Di rencana ini keluar tol di ${esc(s.out.join(', '))}.</p>`:''}<div class="chips" style="margin:10px 0 0"><a class="act" href="${esc(gurl(s))}" target="_blank" rel="noopener">Buka di Google Maps</a><button class="quiet" data-q="${i}">Kode QR</button></div></section>`).join('')}
   ${G.some(s=>s.w.some(q=>q.via))?'<p class="dimp">Titik "cuma lewat" menjaga Google Maps tetap di jalur rencana. Kalau Maps berhenti memandu di titik itu, tekan Lanjutkan.</p>':''}
@@ -2130,6 +2131,7 @@ function peta(){const L=curL();if(!L||!L.ok)return;const G=stages(L),Z=L.rows[L.
   const sv=()=>{const v=$('ga').value.trim();if(/^https?:/i.test(v)){toast('Tautan belum bisa dipakai. Tulis nama tempat atau alamatnya.');return}if(v)TJ[Z]=v;else delete TJ[Z];try{localStorage.setItem('ev-alamat',JSON.stringify(TJ))}catch(e){}peta();toast(v?'Alamat tujuan dipakai':'Alamat tujuan dihapus')};
   if($('ga')){$('gs').onclick=sv;$('ga').onkeydown=e=>{if(e.key==='Enter')sv()}}
   $('db').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{mpFrom=b.dataset.f;peta()});
+  $('db').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{WMAX=+b.dataset.w;try{localStorage.setItem('ev-titik',WMAX)}catch(e){}peta()});
   $('db').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>petaQR(G,+b.dataset.q))}
 function petaQR(G,i){const s=G[i],u=gurl(s),c=QR(u,{maxCorrectionLevel:1}),z=c.size;let d='';for(let y=0;y<z;y++)for(let x=0;x<z;x++)if(c.get(x,y))d+=`M${x} ${y}h1v1h-1z`;
   open('Pindai dengan HP',`<div class="qw"><svg class="qc" role="img" aria-label="Kode QR" viewBox="-4 -4 ${z+8} ${z+8}" shape-rendering="crispEdges"><path fill="#fff" d="M-4-4h${z+8}v${z+8}h-${z+8}z"/><path fill="#000" d="${d}"/></svg><div><p><b>${G.length>1?`Tahap ${i+1}: `:''}${esc([...s.w,s.to].map(q=>short(q.nama)).join(', lalu '))}</b></p><p class="dimp">Arahkan kamera HP ke kode ini, buka tautannya, cek rutenya, lalu tekan Mulai di HP. Sebaiknya dilakukan penumpang atau saat berhenti.</p><button class="quiet" id="qb">Kembali</button></div></div>`);$('qb').onclick=peta}
