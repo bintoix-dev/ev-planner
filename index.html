@@ -105,11 +105,14 @@ dialog::backdrop{background:#000000a6}
 #pg{width:100%;margin-top:10px}#pg:disabled{opacity:.7}#pn{margin-top:10px;font-size:15px}
 .trip .ex{margin-top:6px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}.trip .ex b{background:var(--sign);color:var(--signink);font-weight:600;padding:2px 9px;border-radius:5px;margin-right:4px;white-space:nowrap}.trip .ex.out b{background:light-dark(#a3231b,#8f2018)}
 
-.dep{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
-.dep label{font-weight:600}
-.dep input{min-height:48px;padding:0 10px;font:inherit;font-weight:700;border:0;border-radius:8px;background:#fff;color:#111;color-scheme:light;width:auto}
-.dep button{flex:1 1 170px;min-height:48px;padding:0 12px;font:inherit;font-weight:700;border:1.5px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer}
-.dep button.on{background:#fff;color:#111;border-color:#fff}
+.dep{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dep>button,#gps{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;min-height:48px;padding:6px 10px;font:inherit;font-weight:600;line-height:1.25;text-align:center;border:1.5px solid #ffffff80;border-radius:8px;background:none;color:#fff;cursor:pointer}
+#gps svg{flex:none}
+.dep #now.on{background:#fff;color:#111;border-color:#fff}
+.jm{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+.jm label{font-weight:600;white-space:nowrap}
+.jm input{min-height:48px;padding:0 10px;font:inherit;font-weight:700;border:0;border-radius:8px;background:#fff;color:#111;color-scheme:light;width:auto}
+@media(min-width:660px){.dep{grid-template-columns:1fr 1fr auto}.jm{grid-column:auto}}
 </style></head><body>
 <header class="top"><div class="w">
   <div class="bar"><div class="ttl"><h1>EV Road Trip Planner</h1><p>Engineered by&nbsp;IB&nbsp;™</p></div><button id="share">Bagikan</button><button id="reset">Reset</button></div>
@@ -118,8 +121,7 @@ dialog::backdrop{background:#000000a6}
     <button class="pick" id="pa"><small>Dari</small><b id="na"></b></button>
     <button class="pick" id="pt"><small>Ke</small><b id="nt"></b></button></div>
     <button id="swap" aria-label="Tukar asal dan tujuan"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/></svg></button></div>
-  <button id="gps"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span id="gpst">Berangkat dari lokasi saya</span></button>
-  <div class="dep"><label for="jpt">Jam berangkat</label><input id="jpt" type="time"><button id="now">Berangkat sekarang</button></div>
+  <div class="dep"><button id="gps"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span id="gpst">Dari lokasi saya</span></button><button id="now">Berangkat sekarang</button><div class="jm"><label for="jpt">Jam berangkat</label><input id="jpt" type="time"></div></div>
   <p id="gpsn" role="status" hidden></p>
   <div class="chips" id="regions"></div>
 </div></header>
@@ -1965,7 +1967,7 @@ function fromHere(p){
   if(!pick)pick=first;else if(pick!==first)extra+=` ${first[0]} lebih dekat (${kmt(first[1])}), tetapi belum punya jalur ke tujuan ini.`;
   gpsFor=pick[0];near='g';place('asal',pick[0]);
   gnote(`Asal dari GPS: ${pick[0]}, ${pick[1]<1?'kurang dari 1 km':'±'+kmt(pick[1])+' garis lurus'} dari posisi Anda.${pick[1]>5?' Jarak ke sana belum masuk hitungan.':''}${p[2]>3?` Sinyal GPS kurang akurat (±${kmt(p[2])}).`:''}${extra} Sesuaikan juga baterai dan jam berangkat di Setelan.`)}
-$('gps').onclick=()=>{const b=$('gps');b.disabled=true;$('gpst').textContent='Mencari posisi…';gnote('');locate(p=>{b.disabled=false;$('gpst').textContent='Berangkat dari lokasi saya';if(p)fromHere(p)},t=>gnote(t,true))};
+$('gps').onclick=()=>{const b=$('gps');b.disabled=true;$('gpst').textContent='Mencari posisi…';gnote('');locate(p=>{b.disabled=false;$('gpst').textContent='Dari lokasi saya';if(p)fromHere(p)},t=>gnote(t,true))};
 $('pa').onclick=()=>picker('Berangkat dari mana?',S.asal,x=>place('asal',x),null,null,true);$('pt').onclick=()=>picker('Mau ke mana?',S.tujuan,x=>place('tujuan',x));
 $('swap').onclick=()=>{[S.asal,S.tujuan]=[S.tujuan,S.asal];S.ke='';S.rute='';leg='P';go()};
 $('regions').onclick=e=>{const r=e.target.dataset.r;if(r){S.reg=r;S.rute='';go()}};
