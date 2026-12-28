@@ -136,6 +136,7 @@ dialog::backdrop{background:#000000a6}
 .bar h1{font-size:17px}.bar button{padding-inline:10px;font-size:15px}.dep>button,#gps{font-size:15px;padding:6px 6px;gap:6px}
 @media(max-width:350px){.xl{column-gap:4px}.xl a{font-size:13.5px}.bar button{padding-inline:8px;font-size:14px}}
 .wy{margin:0 0 14px}.wy h3{margin:0 0 8px;overflow-wrap:anywhere}.wo{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}@media(min-width:560px){.wo{grid-template-columns:1fr 1fr}}
+#hemat{margin-top:24px}
 </style></head><body>
 <header class="top"><div class="w">
   <div class="bar"><div class="ttl"><h1>EV Road Trip Planner</h1><p>Engineered by&nbsp;IB&nbsp;™</p></div><button id="share">Bagikan</button><button id="reset">Reset</button></div>
@@ -155,6 +156,8 @@ dialog::backdrop{background:#000000a6}
   <div id="fig" class="fig"></div>
   <div id="say"></div>
   <svg id="chart" role="img" aria-label="Grafik sisa baterai sepanjang perjalanan"></svg>
+
+  <div id="hemat" class="wy" hidden></div>
 
   <details id="jkt" hidden></details>
 
@@ -1760,7 +1763,7 @@ const $=i=>document.getElementById(i),esc=x=>String(x??'').replace(/[&<>"']/g,c=
 const RT='Rute Timur',RB='Rute Barat',RS='Rute Selatan',REG=[RT,RB,RS],PUL={[RT]:'Pulang Auto',[RB]:'Pulang Merak',[RS]:'Pulang Bogor'};
 const SETS=Object.fromEntries(REG.map(r=>[r,new Set(LISTS[r])])),CARS=[];for(let r=3;r<60;r++){const n=Engine.base('Mobil','A'+r);if(n)CARS.push(n)}
 const CUSTOM=CARS[CARS.length-1],CR=CARS.length+2 /* workbook row of the custom car */,KEY='evplanner.v1';
-const DEF={asal:'Fresh Market Emerald',tujuan:'Yogyakarta (Malioboro)',jenis:'pp',ke:'',reg:'',rute:'',mobil:CARS[0],kwh:60,dc:50,kons:18,berat:1800,beban:300,jp:'06:00',sp:100,jb:'07:00',sb:'',tiba:45,margin:40,target:80,prio:100,tol:75,non:40,angin:0,mode:'auto',isi:true,kapal:50,kor:-25,singgah:[],stop:{},jkt:{o:'',i:''},tt:null,ta:null};
+const DEF={asal:'Fresh Market Emerald',tujuan:'Yogyakarta (Malioboro)',jenis:'pp',ke:'',reg:'',rute:'',mobil:CARS[0],kwh:60,dc:50,kons:18,berat:1800,beban:300,jp:'06:00',sp:100,jb:'07:00',sb:'',tiba:45,margin:40,target:80,prio:100,tol:75,non:40,angin:0,mode:'auto',isi:true,kapal:50,kor:-25,singgah:[],stop:{},jkt:{o:'',i:''},tt:null,ta:null,hemat:{P:null,B:null}};
 /* --- ways through Jakarta. The workbook has one distance (JORR); km and toll differences per origin are measured with Google Maps (jkt.js), out / in --- */
 let ready=false; // peta.js, loaded last, sets this
 const JV={mbz:{n:'MBZ + JORR',r:'Jalan Layang MBZ (KM 10–48) dan tol JORR',o:'-6.29228,106.80524',i:'-6.2924,106.80677',via:'JORR Pasar Minggu'},jr2:{n:'Cibitung (JORR 2)',r:'Tol Serpong–Cinere–Jagorawi–Cimanggis–Cibitung',o:'-6.38203,106.9263',i:'-6.3893,106.91111',via:'Tol Cimanggis–Cibitung'},dk:{n:'Dalam kota',r:'Tol dalam kota lewat Semanggi dan Cawang',o:'-6.21158,106.8066',i:'-6.21401,106.80865',via:'Tol dalam kota (Semanggi)'},ds:{n:'JORR + Antasari + JORR 2',r:'Tol JORR, Depok–Antasari, lalu Cimanggis–Cibitung',o:'-6.30953,106.80368|-6.38203,106.9263',i:'-6.3893,106.91111|-6.30953,106.80346',via:'Tol Cimanggis–Cibitung',via2:'Tol Depok–Antasari',no:'Tidak disarankan: memutar dan paling mahal'}};
@@ -1773,11 +1776,12 @@ const known=new Set([].concat(...REG.map(r=>LISTS[r])));
 const PCT='Pacitan ⭐ (exit Colomadu)'; // nama lama: Pacitan
 function take(o){const s=fresh();for(const k in DEF)if(o&&typeof o[k]===typeof DEF[k])s[k]=o[k];if(o&&o.sb!==undefined&&(o.sb===''||typeof o.sb==='number'))s.sb=o.sb;
   for(const k of['asal','tujuan','ke'])if(s[k]==='Pacitan')s[k]=PCT;for(const k of['asal','tujuan'])if(!known.has(s[k]))s[k]=DEF[k];if(s.ke&&!known.has(s.ke))s.ke='';if(!CARS.includes(s.mobil))s.mobil=DEF.mobil;
-  s.singgah=(Array.isArray(s.singgah)?s.singgah:[]).map(x=>x&&x.t==='Pacitan'?{...x,t:PCT}:x).filter(x=>x&&known.has(x.t)).map(({n,xy,q,...g})=>({...g,...(ttv({n,xy,q,t:g.t})||{}),w:['tol','biasa','selatan'].includes(g.w)?g.w:''})).slice(0,4);if(Array.isArray(s.stop))s.stop={};s.jkt={o:JV[s.jkt?.o]?s.jkt.o:'',i:JV[s.jkt?.i]?s.jkt.i:''};{const l=[ttok(s.tt,s),ttok(s.ta,s)];s.tt=l.find(x=>x&&x.t===s.tujuan)||null;s.ta=l.find(x=>x&&x.t===s.asal&&x!==s.tt)||null}return s}
+  s.singgah=(Array.isArray(s.singgah)?s.singgah:[]).map(x=>x&&x.t==='Pacitan'?{...x,t:PCT}:x).filter(x=>x&&known.has(x.t)).map(({n,xy,q,...g})=>({...g,...(ttv({n,xy,q,t:g.t})||{}),w:['tol','biasa','selatan'].includes(g.w)?g.w:''})).slice(0,4);if(Array.isArray(s.stop))s.stop={};s.hemat={P:hok(s.hemat?.P),B:hok(s.hemat?.B)};s.jkt={o:JV[s.jkt?.o]?s.jkt.o:'',i:JV[s.jkt?.i]?s.jkt.i:''};{const l=[ttok(s.tt,s),ttok(s.ta,s)];s.tt=l.find(x=>x&&x.t===s.tujuan)||null;s.ta=l.find(x=>x&&x.t===s.asal&&x!==s.tt)||null}return s}
 // S.tt, S.ta = a destination and an origin typed by the user: {n: name, xy: [lat, lon], t: the listed place its route goes through, q: what Google Maps is asked for when the point is approximate}
 // a stopover typed by the user has the same fields in S.singgah: {t, jam, arah, soc, n, xy, q}
 function ttv(x){const g=x&&x.xy;return x&&typeof x.n==='string'&&x.n.trim()&&Array.isArray(g)&&g.length===2&&g.every(v=>typeof v==='number'&&isFinite(v))&&known.has(x.t)&&GEO[x.t]&&line(GEO[x.t],g)<=100?{n:x.n.trim().slice(0,70),xy:[g[0],g[1]],t:x.t,...(typeof x.q==='string'&&x.q.trim()?{q:x.q.trim().slice(0,110)}:{})}:null}
 const typed=n=>[S.tt,S.ta].find(x=>x&&x.t===n)||null,typedAll=()=>[S.tt,S.ta].filter(Boolean);
+const hok=x=>x&&typeof x.k==='string'&&x.l>0&&x.l<=3?{k:x.k.slice(0,400),l:x.l}:null;
 const ttok=(x,s)=>x&&(x.t===s.tujuan||x.t===s.asal)?ttv(x):null;
 const line=(a,b)=>{const k=Math.PI/180,x=Math.sin((b[0]-a[0])*k/2),y=Math.sin((b[1]-a[1])*k/2);return 12742*Math.asin(Math.sqrt(x*x+Math.cos(a[0]*k)*Math.cos(b[0]*k)*y*y))};
 const ttkm=x=>x.e||Math.max(.5,Math.round(line(GEO[x.t],x.xy)*14)/10); // straight line x 1.4: an estimate of the road
@@ -1901,42 +1905,55 @@ function roads(){if(NG)return NG;const g=new Map(),add=(a,b,km)=>{if(a===b)retur
   for(const[a,b]of LINK)if(TROW[a]&&TROW[b]){add(a,b,0);add(b,a,0)}
   const info={};for(const n of N)info[n]={non:/non-tol/.test(E('C',n)),up:/menan/.test(E('C',n)),v:+E('I',n)||0,hid:/titik awal|pusat kota/.test(E('C',n)),hub:/titik awal/.test(E('C',n))||isHub(n),boat:/^Kapal/.test(n),cg:+E('CG',n)||0};
   return NG={g,info}}
-// hours from one place to all others; the speed belongs to the place driven to, as in the workbook
-function spread(a){const{g,info}=roads(),D=new Map([[a,0]]),P=new Map(),done=new Set(),Q=[[0,a]];
+const TYI={non:true,v:0,hid:true}; // a typed place: an end of the road, reached by ordinary road
+/* A typed start or destination on the road map: joined to every listed place within 40 km (straight line x 1.4), so that the road to it
+   need not go through the one place it hangs on in the normal plan. */
+function typedEnds(a,z){const o=roads(),e={a,z,g:o.g,ty:{}},x=typed(a),y=typed(z);if(!x&&!y)return e;const g=new Map([...o.g].map(([k,m])=>[k,m]));
+  const hook=(t,id)=>{const m=new Map();for(const n in o.info){if(!GEO[n]||o.info[n].hub||o.info[n].cg||/^Rest|^Kapal|⚠/.test(n)||isle(...GEO[n])!==isle(...t.xy))continue;const l=line(GEO[n],t.xy);if(l<=40)m.set(n,Math.max(.5,l*1.4))}
+    if(!m.size)return false;g.set(id,m);for(const[n,k]of m){const q=new Map(g.get(n)||[]);q.set(id,k);g.set(n,q)}return true};
+  if(x&&hook(x,'#a')){e.a='#a';e.ty.a=x}if(y&&hook(y,'#z')){e.z='#z';e.ty.z=y}e.g=g;return e}
+// hours from one place to all others; lam = extra hours counted per 100 km of toll road, to look for a cheaper road; the speed belongs to the place driven to, as in the workbook
+function spread(a,lam=0,ty={}){const{info}=roads(),g=ty.g||roads().g,D=new Map([[a,0]]),P=new Map(),done=new Set(),Q=[[0,a]];
   while(Q.length){let k=0;for(let i=1;i<Q.length;i++)if(Q[i][0]<Q[k][0])k=i;const[d,u]=Q.splice(k,1)[0];if(done.has(u))continue;done.add(u);
-    if(u!==a&&(NOPASS.test(u)||info[u.replace('@','')].hub&&u!==a))continue;
-    for(const[v,km]of g.get(u)||[]){const i=info[v.replace('@','')],j=info[u.replace('@','')],slow=i.non||j.non&&!/^Rest/.test(v)||v.endsWith('@')&&u===v.slice(0,-1)||u.endsWith('@')&&v===u.slice(0,-1),h=i.boat?1:km/(slow?i.non&&i.v||S.non:S.tol)*(i.up?1.3:1),t=d+h+KWH*km+2e-5*Math.min(km,60)**2; // a stretch in small pieces wins over the same stretch in one jump, so that the rest areas stay in
+    if(u!==a&&(NOPASS.test(u)||(info[u.replace('@','')]||TYI).hub))continue;
+    for(const[v,km]of g.get(u)||[]){const i=info[v.replace('@','')]||TYI,j=info[u.replace('@','')]||TYI,slow=i.non||j.non&&!/^Rest/.test(v)||v.endsWith('@')&&u===v.slice(0,-1)||u.endsWith('@')&&v===u.slice(0,-1),h=i.boat?1:km/(slow?i.non&&i.v||S.non:S.tol)*(i.up?1.3:1),t=d+h+KWH*km+2e-5*Math.min(km,60)**2+(slow?0:lam*km/100); // a stretch in small pieces wins over the same stretch in one jump, so that the rest areas stay in
      
  if(t<(D.get(v)??1e9)){D.set(v,t);P.set(v,u);Q.push([t,v])}}}
   return{D,P}}
 // the fastest order of the stopovers, and the road through them: [[place, km from the start], ...]
-function through(a,stops,z){const{g,info}=roads(),W=new Map(),sp=n=>{if(!W.has(n))W.set(n,spread(n));return W.get(n)};let best=null;
+function through(a,stops,z,lam=0){const T=lam?typedEnds(a,z):{a,z,g:roads().g,ty:{}},A0=a,Z0=z;a=T.a;z=T.z;const{info}=roads(),g=T.g,W=new Map(),sp=n=>{if(!W.has(n))W.set(n,spread(n,lam,T));return W.get(n)};let best=null;
   const go=(at,rest,h,o)=>{if(best&&h>=best.h)return;if(!rest.length){const e=sp(at).D.get(z);if(e!==undefined&&(!best||h+e<best.h))best={h:h+e,o:[...o,z]};return}
     for(const n of rest){const e=sp(at).D.get(n);if(e!==undefined)go(n,rest.filter(x=>x!==n),h+e,[...o,n])}};go(a,stops,0,[]);if(!best)return null;
   const R=[[a,0]];let at=a,km=0;for(const n of best.o){const l=[];for(let v=n;v!==at;v=sp(at).P.get(v))l.unshift(v);let u=at;for(const v of l){km+=g.get(u).get(v);R.push([v,km]);u=v}at=n}
-  const must=new Set([a,...best.o]),seen=new Map();for(const[n,k]of R){if(n.endsWith('@'))continue;if(!must.has(n)&&(info[n].hid||info[n].hub))continue;if(LINK.some(l=>l.includes(n)&&!must.has(n)&&l.some(x=>x!==n&&must.has(x))))continue;if(n===z&&k<km-.001)continue;if(!seen.has(n))seen.set(n,k)}
-  return{h:best.h,km,pts:[...seen],o:best.o}}
+  const must=new Set([a,...best.o]),seen=new Map();for(const[n,k]of R){if(n.endsWith('@')||n!==a&&n===A0||n!==z&&n===Z0)continue;if(!must.has(n)&&(info[n].hid||info[n].hub))continue;if(LINK.some(l=>l.includes(n)&&!must.has(n)&&l.some(x=>x!==n&&must.has(x))))continue;if(n===z&&k<km-.001)continue;if(!seen.has(n))seen.set(n,k)}
+  let tol=0;for(let i=1;i<R.length;i++){const u=info[R[i-1][0].replace('@','')]||TYI,v=info[R[i][0].replace('@','')]||TYI;if(!v.non&&(!u.non||/^Rest/.test(R[i][0]))&&!R[i][0].endsWith('@')&&!R[i-1][0].endsWith('@'))tol+=R[i][1]-R[i-1][1]}
+  return{h:best.h-lam*tol/100,km,tol,ty:T.ty,pts:[...seen].map(([n,k])=>[n==='#a'?A0:n==='#z'?Z0:n,k]),o:best.o.map(n=>n==='#z'?Z0:n)}}
 // 'o' = leaving Jakarta, 'i' = coming in, '' = this leg does not pass Cikampek from or to one of the measured places
 function jdir(a,t){const far=n=>[0,1,8,10,13].some(c=>isnum(tpos(n,c))&&tpos(n,c)>tpos(RA57,c)+3);return JK[a]&&far(t)?'o':JK[t]&&far(a)?'i':''}
 function jput(a,t){const d=jdir(a,t),v=d&&S.jkt[d];if(!v)return;const h=d==='o'?a:t,k=(JK[h][v]||[0,0])[d==='o'?0:1];if(!k)return;
   const ref=d==='o'?RA57:RA62;for(let c=0;c<15;c++){if(c>3&&c<7)continue;const p=tpos(h,c),q=tpos(ref,c);if(isnum(p)&&isnum(q))put(TR,'LMNOPQRSTUVWXYZ'[c]+TROW[h],p-Math.sign(q-p)*(k+.37))}} // .37: positions within a corridor must stay unique
 // write a road of through() into a spare corridor (its own places and km only) and make this leg use it
-function lay(d,w,sh){const c=w.c,C=CL[c],M=MC(c),on=new Map(w.pts),ends=[w.pts[0][0],w.pts[w.pts.length-1][0]],L=w.pts[w.pts.length-1][1];
+function lay(d,w,sh){const side=n=>(+Engine.base(TR,'CG'+TROW[n])||0)+(typed(n)&&w.ty&&(w.ty.a||w.ty.z)?ttkm(typed(n)):0);
+  if(w.ty&&(w.ty.a||w.ty.z)){const n0=w.pts[0][0],n1=w.pts[w.pts.length-1][0],end=w.pts[w.pts.length-1][1],lo=w.ty.a?side(n0):0,hi=w.ty.z?end-side(n1):1e9;w.pts=w.pts.filter(([n,k])=>n===n0||n===n1||w.stops.includes(n)||k>lo+.5&&k<hi-.5)} // the workbook adds the side road of a typed end itself: what lies on that last stretch is left out
+  const c=w.c,C=CL[c],M=MC(c),on=new Map(w.pts),ends=[w.pts[0][0],w.pts[w.pts.length-1][0]],L=w.pts[w.pts.length-1][1];
   for(const n in TROW){if(on.has(n))continue;if(isnum(tpos(n,c)))put(TR,C+TROW[n],null)}
   const info=roads().info;w.pts.forEach(([n],i)=>{const q=w.pts[i-1];if(q&&info[q[0]].non&&!info[n].non&&!/^Rest|^Kapal/.test(n))put(TR,'C'+TROW[n],Engine.base(TR,'C'+TROW[n])+', jalan non-tol')}); // the drive up to this toll gate is by ordinary road
-  let last=-1e9;for(const[n,k]of w.pts){const cg=+Engine.base(TR,'CG'+TROW[n])||0;let x=k; // the workbook adds the side road (CG) to the start and the destination, and twice to a stopover
+  let last=-1e9;for(const[n,k]of w.pts){const cg=side(n);let x=k; // the workbook adds the side road (CG) to the start and the destination, and twice to a stopover
     if(cg&&n===ends[0])x=Math.min(cg,(w.pts[1]?.[1]??L)-.5);else if(cg&&n===ends[1])x=Math.max(last+.5,k-cg);else if(cg&&w.stops.includes(n)&&!w.keep.includes(n))put(TR,'CG'+TROW[n],(Engine.get(TR,'CG'+TROW[n])||0)-cg);
     x=Math.max(x,last+.01);last=x;put(TR,C+TROW[n],x);put(TR,M+TROW[n],1)}
   put('Daftar','D'+(2+c),0);put(d==='P'?sh:PUL[sh],'C4',Engine.base('Daftar','A'+(2+c)))}
 /* A leg that no corridor has, a stopover that is off the route or needs a detour: plan it over the joined road map when that is possible, and quicker.
    Stopovers are taken in the quickest order, so Tasikmalaya - Purwokerto - Bintaro may first go east and then home by toll road. */
 const NEWR=new Set(Object.keys(TROW).filter(n=>TROW[n]>444&&!/^SPKLU/.test(n))); // places of v204: the corridors know only their main road
+// the cheaper road, chosen per direction; forgotten as soon as the places change
+const hkey=d=>{const ke=S.ke&&S.ke!==S.asal?S.ke:S.asal,n=x=>{const t=typed(x);return t?t.n+t.xy:x};return[n(d==='P'?S.asal:S.tujuan),n(d==='P'?S.tujuan:ke),...S.singgah.filter(g=>(g.arah==='B')===(d==='B')).map(g=>g.n||g.t)].join('|')};
+const hem=d=>{const x=S.hemat[d];return x&&x.k===hkey(d)?x.l:0};
 function joined(p){if(S.rute)return p;const pp=S.jenis==='pp',ke=S.ke&&TROW[S.ke]&&S.ke!==S.asal?S.ke:S.asal,sg=S.singgah.map(g=>({...g})),net={},picked=d=>(p.way||[]).some(w=>w.d===d&&S.singgah[w.i].w);
   for(const g of sg)if(g.xy){const used=[S.asal,S.tujuan,ke,...sg.filter(x=>x!==g).map(x=>x.t)],l=nearest(g.xy).filter(x=>!used.includes(x[0])&&isle(...GEO[x[0]])===isle(...g.xy));if(!l.length||l[0][1]>100)return p;g.t=l[0][0]}
   let any=false;for(const d of pp?['P','B']:['P']){const L=!p.none&&p[d],mine=S.singgah.map((g,i)=>i).filter(i=>(S.singgah[i].arah==='B')===(d==='B')),lost=(p.off||[]).some(i=>mine.includes(i)),bad=!L||!L.ok,a=d==='P'?S.asal:S.tujuan,z=d==='P'?S.tujuan:ke;
-    if(!TROW[a]||!TROW[z]||a===z)continue;if(!bad&&!lost&&(!mine.length&&!NEWR.has(a)&&!NEWR.has(z)||picked(d)))continue;
-    const st=mine.map(i=>sg[i].t);if(st.some(t=>t===a||t===z||!TROW[t]))continue;const w=through(a,st,z);if(!w||w.pts.length<2||w.pts.length>88)continue;const extra=mine.reduce((x,i)=>x+(sg[i].xy?2*ttkm(sg[i])/S.non:0),0);
-    if(!bad&&!lost&&w.h+extra>(L.nyetir*24+KWH*L.km)*.93)continue;w.stops=st;w.keep=[];net[d]=w;any=true}
+    const lam=hem(d);if(!TROW[a]||!TROW[z]||a===z)continue;if(!lam&&!bad&&!lost&&(!mine.length&&!NEWR.has(a)&&!NEWR.has(z)||picked(d)))continue;
+    const st=mine.map(i=>sg[i].t);if(st.some(t=>t===a||t===z||!TROW[t]))continue;const w=through(a,st,z,lam);if(!w||w.pts.length<2||w.pts.length>88)continue;const extra=mine.reduce((x,i)=>x+(sg[i].xy?2*ttkm(sg[i])/S.non:0),0);
+    if(!lam&&!bad&&!lost&&w.h+extra>(L.nyetir*24+KWH*L.km)*.93)continue;w.stops=st;w.keep=[];net[d]=w;any=true}
   if(!any)return p;
   const oth=d=>net[d]||p.none||p.sh!==RT?0:Engine.get(TR,d==='P'?'BD4':'BG4'),busy=[oth('P'),oth('B')],free=[7,6,8,5].filter(c=>!busy.includes(c));let k=0;for(const d of['P','B'])if(net[d])net[d].c=free[k++]-1;
   net.west=[S.asal,S.tujuan,ke].filter(n=>(+Engine.base(TR,'CF'+TROW[n])||0)>1).length>0;
@@ -1971,7 +1988,7 @@ function calc(SG){
   const jtol=d=>{const x=jdir(...jl[d]),h=jl[d][x==='o'?0:1],m=x&&JK[h][S.jkt[x]];if(!m)return 0;const k=x==='o'?0:1;return m[2+k]-JK[h].mbz[2+k]-600*m[k]}; // the workbook already adds about Rp600 per km
   const read=(d)=>{const q=d==='P'?sh:PUL[sh],r0=d==='P'?61:58,rows=[];
     for(let r=r0;r<r0+90;r++){if(!isnum(G(q,'AB'+r)))break;const o={};for(const[k,c]of Object.entries({nama:'B',jenis:'C',daya:'D',km:'E',tiba:'I',soc:'J',kw:'K',ch:'M',soc2:'N',kwh:'O',eff:'P',cm:'Q',makan:'R',henti:'S',pergi:'W',hari:'X',st:'Y',fas:'Z',poi:'AA',akhir:'AG',tol:'DH',rek:'DE',rek2:'DG',sim:'DD'}))o[k]=G(q,c+r);
-      o.ch=o.ch==='Ya';o.fas=clean(o.fas);o.poi=clean(o.poi);o.key=d+'|'+o.nama;o.sing=o.jenis==='Transit / singgah';o.kapal=String(o.nama).startsWith('Kapal');o.first=o.jenis==='Asal';o.last=o.akhir===1;if(o.first||o.last)tag(o,typed(o.nama));if(o.sing)tag(o,SG.find(g=>g&&g.xy&&g.t===o.nama&&(g.arah==='B')===(d==='B')));if(o.sing){const g=SG.find(g=>g&&g.bi&&g.t===o.nama&&(g.arah==='B')===(d==='B'));if(g)o.bi=g.bi}o.set=S.stop[o.key];if(!JSKIP[jv(d)]?.test(o.nama)||o.ch||o.first||o.last)rows.push(o)}
+      o.ch=o.ch==='Ya';o.fas=clean(o.fas);o.poi=clean(o.poi);o.key=d+'|'+o.nama;o.sing=o.jenis==='Transit / singgah';o.kapal=String(o.nama).startsWith('Kapal');o.first=o.jenis==='Asal';o.last=o.akhir===1;if(o.first||o.last){tag(o,typed(o.nama));if(o.tt&&SG.net&&SG.net[d]&&SG.net[d].ty&&(SG.net[d].ty.a||SG.net[d].ty.z))o.ty=1}if(o.sing)tag(o,SG.find(g=>g&&g.xy&&g.t===o.nama&&(g.arah==='B')===(d==='B')));if(o.sing){const g=SG.find(g=>g&&g.bi&&g.t===o.nama&&(g.arah==='B')===(d==='B'));if(g)o.bi=g.bi}o.set=S.stop[o.key];if(!JSKIP[jv(d)]?.test(o.nama)||o.ch||o.first||o.last)rows.push(o)}
     const c=d==='P'?'K':'N',K=a=>G(sh,c+a),ok=!String(K(4)).startsWith('⚠')&&rows.length>0;
     return{ok,cek:K(4),rows,km:K(5),nyetir:K(6),charge:K(7),henti:K(8),total:K(9),tiba:K(10),hari:K(11),n:K(12),rp:K(14),min:K(15),soc:K(16),status:K(sh===RT?17:20),tol:K(25)+jtol(d),jd:jdir(...jl[d]),jv:jv(d),rute:G(q,'E4')}};
   const P=read('P'),B=S.jenis==='pp'?read('B'):null;
@@ -2004,7 +2021,7 @@ function item(q,i,L){const bad=/[⚠⛔]/u.test(q.st)&&!q.tol?.includes('⚠'),s
   if(q.last&&/sesuai target/.test(note))note='';
   const sp=/SPKLU/.test(q.jenis)&&!q.ch?(q.daya||''):'';
   return`<li class="${q.ch?'ch ':''}${bad?'warn':''}"><div class="tm">${hm(q.first?q.pergi:q.tiba)}${q.hari>1?`<small>hari ${q.hari}</small>`:''}<small class="soc">${pct(q.first?q.soc2:q.soc)}</small></div><div class="rd"><span class="nd">${q.ch?bolt:''}</span></div>
-  <button class="st" data-i="${i}"><div class="nm"><span>${esc(lab(q))}</span><span>${Math.round(q.km)} km</span></div>${q.tt?`<div class="ds">Lewat ${esc(q.nama)}, ±${kmt(ttkm(q.tx))} dari sana</div>`:AT[q.nama]?`<div class="ds">${q.last?'Sampai':'Titik di'} ${AT[q.nama]}</div>`:''}${q.bi?`<div class="ds">${leg==='B'?'Ke sini':'Dari sini'} lewat jalan biasa, ±${q.bi} km</div>`:''}${h}${tx.map(sign).join('')}${sp?`<div class="ds">SPKLU ${esc(sp)}</div>`:''}${note?`<div class="ds${bad?' bad':''}">${esc(note)}</div>`:''}${(q.ch||q.makan>0)&&q.fas?`<div class="ds f">${esc(q.fas)}</div>`:''}${q.set?'<div class="ds ed">Diubah oleh Anda</div>':''}</button></li>`}
+  <button class="st" data-i="${i}"><div class="nm"><span>${esc(lab(q))}</span><span>${Math.round(q.km)} km</span></div>${q.ty?'':q.tt?`<div class="ds">Lewat ${esc(q.nama)}, ±${kmt(ttkm(q.tx))} dari sana</div>`:AT[q.nama]?`<div class="ds">${q.last?'Sampai':'Titik di'} ${AT[q.nama]}</div>`:''}${q.bi?`<div class="ds">${leg==='B'?'Ke sini':'Dari sini'} lewat jalan biasa, ±${q.bi} km</div>`:''}${h}${tx.map(sign).join('')}${sp?`<div class="ds">SPKLU ${esc(sp)}</div>`:''}${note?`<div class="ds${bad?' bad':''}">${esc(note)}</div>`:''}${(q.ch||q.makan>0)&&q.fas?`<div class="ds f">${esc(q.fas)}</div>`:''}${q.set?'<div class="ds ed">Diubah oleh Anda</div>':''}</button></li>`}
 const key=q=>q.first||q.last||q.ch||q.makan>0||q.sing||q.kapal||q.tol||q.set||/[⚠⛔]/u.test(q.st);
 function render(){
   if(gpsFor&&gpsFor!==S.asal){gpsFor='';$('gpsn').hidden=true}
@@ -2021,7 +2038,7 @@ function render(){
     const st=say(L.status),bad=/^[⚠⛔]/u.test(st);sb.className='say'+(bad?' bad':'');sb.textContent=bad?strip(st):`Aman. Tiba dengan baterai ${pct(L.soc)}, paling rendah ${pct(L.min)} di jalan.`;
     if(leg==='P'&&R.B){const w=/^[⚠⛔]/u.test(R.B.ok?R.B.status:R.B.cek);if(w){const p=document.createElement('p');p.innerHTML='<button class="quiet" id="see">Rencana pulang perlu dicek</button>';sb.append(p);$('see').onclick=()=>{leg='B';render()}}}
     if(leg==='B'&&/terlalu rendah/.test(st)){sb.insertAdjacentHTML('beforeend','<br><button class="act" id="fix">Charge penuh dulu sebelum pulang (100%)</button>');$('fix').onclick=()=>{S.sb=100;go(true)}}
-    for(const q of L.rows)if(q.tx&&!q.tx.e)sb.insertAdjacentHTML('beforeend',`<div class="ttn">${esc(ttnote(q.tx,!q.first&&!q.last))}</div>`);
+    for(const q of L.rows)if(q.tx&&!q.tx.e&&!q.ty)sb.insertAdjacentHTML('beforeend',`<div class="ttn">${esc(ttnote(q.tx,!q.first&&!q.last))}</div>`);
     if(L.rows.some(q=>/^Pantai (Prigi|Gemah)/.test(q.nama)))sb.insertAdjacentHTML('beforeend','<div class="ttn">Jalan pantai Panggul–Prigi–Gemah (JLS) rawan longsor dan sempat ditutup Desember 2026. Cek Google Maps sebelum masuk Panggul, dan saat hujan pilih jalur lewat Trenggalek.</div>');
     const n=R.G(R.sh,'H24');if(leg==='P'&&n)sb.insertAdjacentHTML('beforeend',`<div style="font-weight:400;margin-top:6px">${esc(NOTE[S.tujuan]||NOTE[S.asal]||'')}</div>`);
     if(isHub(S.asal)&&isHub(S.tujuan))sb.insertAdjacentHTML('beforeend','<div style="font-weight:400;margin-top:6px">Jarak dalam Jabodetabek adalah perkiraan, belum termasuk macet. Tarif tolnya juga perkiraan kasar. Cek Google Maps untuk waktu sebenarnya.</div>');
@@ -2032,8 +2049,26 @@ function render(){
     compare(R)}
   if(R.off&&R.off.length){sb.insertAdjacentHTML('afterbegin',`<div class="say bad" style="margin:0 0 12px">${esc(R.off.map(i=>S.singgah[i].n||S.singgah[i].t).join(', '))} tidak ada di jalur ini, jadi rencana di bawah belum termasuk singgah ke sana. Bagi menjadi 2 perjalanan, atau hapus.<br><button class="act" id="offdel">Hapus dari singgah</button></div>`);$('offdel').onclick=()=>{S.singgah=S.singgah.filter((g,i)=>!R.off.includes(i));go()}}
   for(const w of R.way||[])if(w.d===(L===R.B?'B':'P')&&(w.o&&!w.opt.selatan||Object.keys(w.opt).length>1))sb.insertAdjacentHTML('afterbegin',wayBox(w));sb.querySelectorAll('[data-w2]').forEach(b=>b.onclick=()=>{const g=S.singgah[+b.dataset.i],k=leg;g.w=b.dataset.w2;go();if(plan.B||k==='P'){leg=k;render()}});
-  if(ready)jakarta(L);singgah(R);cities();
+  hemat(L);if(ready)jakarta(L);singgah(R);cities();
   $('print').innerHTML='';const u=matchMedia('print');if(u.matches)printed()}
+/* "Jalur lebih murah": less toll road for a little more time (28 Dec 2026, example: Kulon Progo through Pejagan, Purwokerto and Kebumen).
+   Worked out just after the plan is on screen; the plan itself stays the fastest one until the user picks the other. */
+const HMAX=2/24,HMIN=1e5,HMC=new Map(); // at most 2 hours longer, at least Rp100,000 cheaper, and Rp100,000 for every extra hour
+const hsum=L=>({total:L.total,rp:L.rp+L.tol,tol:L.tol,km:L.km,n:L.n,tiba:L.tiba,hari:L.hari});
+function hfind(d){const ke=S.ke&&S.ke!==S.asal?S.ke:S.asal,a=d==='P'?S.asal:S.tujuan,z=d==='P'?S.tujuan:ke,st=S.singgah.filter(g=>(g.arah==='B')===(d==='B'));if(st.some(g=>g.xy)||!TROW[a]||!TROW[z]||a===z)return[];
+  const b=through(a,st.map(g=>g.t),z,.001);if(!b)return[];const o=[];for(const l of[.3,.6,1,1.5]){const w=through(a,st.map(g=>g.t),z,l);if(!w||b.tol-w.tol<60||w.h-b.h>2.5||o.some(x=>Math.abs(x.km-w.km)<2))continue;o.push({l,km:w.km,s:b.tol-w.tol})}return o.sort((x,y)=>y.s-x.s).slice(0,2)}
+function hrun(){const on=['P','B'].filter(d=>(d==='P'||plan.B)&&hem(d)),base={},alt={},keep=S.hemat,k=hset();let R0=null;
+  try{S.hemat={P:null,B:null};R0=on.length?run():plan;for(const d of['P','B'])if(R0[d]&&R0[d].ok)base[d]=hsum(R0[d]);
+    for(const d of['P','B']){if(!base[d]||(R0.way||[]).some(w=>w.d===d&&S.singgah[w.i].w))continue;for(const c of hfind(d)){S.hemat={P:null,B:null,[d]:{k:hkey(d),l:c.l}};const q=run(),L=!q.none&&q[d];if(!L||!L.ok||!q.net||!q.net[d])continue;const x=hsum(L);if(base[d].rp-x.rp>=HMIN&&x.total-base[d].total<=HMAX&&base[d].rp-x.rp>=1e5*24*(x.total-base[d].total)&&!(/^[⚠⛔]/u.test(say(L.status))&&!/^[⚠⛔]/u.test(say(R0[d].status)))){alt[d]={...x,l:c.l,towns:hname(q,L)};break}}}
+  }finally{S.hemat=keep;plan=run()}HMC.set(k,{base,alt});if(HMC.size>40)HMC.delete(HMC.keys().next().value)}
+// towns and toll gates of that road that the plan itself does not pass
+const hname=(q,L)=>{const t=road(L),e=', '+nm(L.rows[L.rows.length-1]);return t.endsWith(e)?t.slice(0,-e.length):t};
+const hset=()=>JSON.stringify({...diff(),hemat:0});
+function hemat(L){let e=$('hemat');clearTimeout(hemat.h);const d=L&&plan.B===L?'B':'P';if(!L||!L.ok||S.rute||plan.sh!==RT&&!plan.net){e.hidden=true;return}
+  const c=HMC.get(hset());if(!c){if(!hem(d))e.hidden=true;hemat.h=setTimeout(()=>{if($('dlg').open){hemat(L);return}try{hrun()}catch(x){console.error(x);HMC.set(hset(),{base:{},alt:{}})}render()},350);return}
+  const a=c.alt[d],b=c.base[d],on=hem(d);e.hidden=!a;if(!a)return;const t=a.total-b.total,row=(k,n,o,x)=>`<button class="jb" data-hm="${k}" aria-pressed="${!!on===!!k}"><b>${n}</b><small>${x}</small><span class="jc">Tiba ${hm(o.tiba)}${o.hari>1?' hari '+o.hari:''}, total ${dur(o.total)}</span><small>${Math.round(o.km)} km, ${o.n}× charging, charging dan tol ${rp(o.rp)}</small></button>`;
+  e.innerHTML=`<h3>${on?'Memakai jalur lebih murah':'Ada jalur lebih murah'}: hemat ${rp(b.rp-a.rp)}, ${t>1/1440?`lebih lama ${dur(t)}`:'waktunya sama atau lebih cepat'}</h3><div class="wo">${row('','Jalur utama',b,'Pilihan otomatis')}${row(a.l,'Lebih murah',a,esc(a.towns?'Lewat '+a.towns:'Lebih banyak jalan biasa'))}</div><p class="dimp">Perkiraan tanpa macet. Jalan biasa bisa lebih lama saat ramai, jadi cek waktunya di Google Maps.</p>`;
+  e.querySelectorAll('[data-hm]').forEach(x=>x.onclick=()=>{const k=leg;S.hemat={...S.hemat,[d]:x.dataset.hm?{k:hkey(d),l:+x.dataset.hm}:null};go();if(plan.B||k==='P'){leg=k;render()}})}
 let jfrom='';try{jfrom=localStorage.getItem('ev-cek')==='gps'?'gps':''}catch(e){} // live check starts at the reference point or at the phone
 function wayBox(w){const B=w.d==='B',A=esc(w.n),Z=esc(ttl(w.end)),c=(k,b,t)=>{const o=w.opt[k];return o?`<button class="jb" data-w2="${k}" data-i="${w.i}" aria-pressed="${w.cur===k}"><b>${b}${w.best===k&&Object.keys(w.opt).length>1?' (disarankan)':''}</b><small>${t}</small><span class="jc">Tiba ${hm(o.tiba)}${o.hari>1?' hari '+o.hari:''}, total ${dur(o.total)}</span><small>${Math.round(o.km)} km, ${o.n}× charging, charging dan tol ${rp(o.rp)}</small></button>`:''};
   return`<div class="wy"><h3>${B?`${Z} ke ${A} lewat mana?`:`Setelah ${A}, lewat mana ke ${Z}?`}</h3><div class="wo">${c('biasa','Jalan biasa',!w.r?'':`±${w.r.km} km, tidak ${B?'masuk tol dulu':'masuk tol lagi'}${w.r.ok?'':'. Jaraknya perkiraan'}`)}${c('selatan','Jalan selatan',w.sel||'Tasikmalaya')}${c('tol',B?'Lewat tol':w.from?'Balik ke tol':'Tetap lewat tol',w.from?`${B?'Keluar':'Kembali'} lewat ${esc(w.from)}`:'Jalur utama rencana')}</div></div>`}
@@ -2364,7 +2399,7 @@ function stages(L){const r=L.rows,o=[],P=mpPts(L);let k=0,a=0;
   return o}
 const TOWN=/^(?!Dieng|Bromo|SPKLU).*(Kajen|Kalibening|Wanayasa|Batur|Bumiayu|Ajibarang|Purwokerto|Banjarnegara \(pusat|Wonosobo|Sukorejo|Candiroto|Ngadirejo|Parakan|Kledung|Secang|Temanggung \(pusat|Randudongkal|Belik|Bobotsari|Purbalingga \(pusat|Sukapura|Ngadisari|Pasrepan|Purwodadi|Nongkojajar|Tumpang|Manyaran|Pracimantoro|Tasikmalaya|Majenang|Pangandaran|Cilacap|Kebumen|Wonosari|Punung|Panggul|Prigi|Trenggalek \(pusat|Tulungagung \(pusat|Pelabuhanratu|Sindangbarang|Pameungpeuk|Cipatujah|Dampit|Lumajang|Jember|Pamanukan|Indramayu|Demak|Kudus|Pati|Rembang|Tuban|Babat|Lamongan|Gresik|Purwodadi|Blora|Cepu|Bojonegoro|Sumedang|Rancabuaya|Genteng|Pangalengan|Rangkasbitung|Kuningan)/;
 const road=L=>{const r=L.rows;if(!VIA.some(v=>r.some(q=>q.nama===v[0])))return'';const G=q=>(/TOL: (?!GT )(.*?)(?: ·|$)/.exec(q.tol||'')||[])[1],v=q=>{const w=VIA.filter(a=>a[4]==='@'&&a[0]===q.nama).map(a=>a[1].replace(/ \((?:jalan|alun).*/,''));return q.first?w.reverse():w};return[...new Set(r.filter(q=>q.first?G(q)||v(q).length:(/^SPKLU EVCity Wonosobo/.test(q.nama)||TOWN.test(q.nama)||q.last||/(KELUAR|MASUK) TOL/.test(q.tol||''))).flatMap(q=>{const g=G(q),w=v(q),z=nm(q);return q.first?[...w,g&&'exit '+g].filter(Boolean):q.last?[g&&'exit '+g,...w,z].filter(Boolean):z}))].join(', ')};
-const nm=q=>{if(q.tt)return q.tt;const m=/^(.*?) \((.*?)\)$/.exec(q.nama.replace(' ⭐',''));return /^SPKLU/.test(q.nama)?'Wonosobo':q.last||!m?(AT[q.nama]||'').split(/,/)[0]||q.nama.replace(/ ⭐?.*\(exit.*/,''):m[2]==='pusat kota'||/^(Majenang|Sidareja|Kroya|Wangon|Pelabuhanratu|Pameungpeuk|Cipatujah|Sindangbarang|Cidaun|Bayah|Malingping|Labuan|Panggul|Punung|Ngadirojo|Dampit|Pamanukan|Indramayu|Babat|Lamongan|Cepu|Rancabuaya|Genteng|Pangalengan|Rangkasbitung|Slawi|Pangandaran|Wonosari|Tasikmalaya|Pantai .*)$/.test(m[1])||m[1]==='Purwodadi'?m[1]:m[2].replace(', via Parakan','')};
+const nm=q=>{if(q.tt)return q.tt;const m=/^(.*?) \((.*?)\)$/.exec(q.nama.replace(' ⭐',''));return /^SPKLU/.test(q.nama)?'Wonosobo':q.last||!m?(AT[q.nama]||'').split(/,/)[0]||q.nama.replace(/ ⭐?.*\(exit.*/,''):m[2]==='pusat kota'||m[2]==='jalur selatan'||/^(Majenang|Sidareja|Kroya|Wangon|Pelabuhanratu|Pameungpeuk|Cipatujah|Sindangbarang|Cidaun|Bayah|Malingping|Labuan|Panggul|Punung|Ngadirojo|Dampit|Pamanukan|Indramayu|Babat|Lamongan|Cepu|Rancabuaya|Genteng|Pangalengan|Rangkasbitung|Slawi|Pangandaran|Wonosari|Tasikmalaya|Pantai .*)$/.test(m[1])||m[1]==='Purwodadi'?m[1]:m[2].replace(', via Parakan','')};
 const from=()=>mpFrom||(gpsFor&&gpsFor===S.asal&&leg==='P'?'gps':'asal'); // '' = not chosen: the start of the plan, unless the origin came from the phone's position
 const gurl=s=>'https://www.google.com/maps/dir/?api=1'+(from()==='asal'?'&origin='+encodeURIComponent(gz(s.from)):'')+'&destination='+encodeURIComponent(gz(s.to))+(s.w.length?'&waypoints='+s.w.map(q=>encodeURIComponent(gz(q))).join('%7C'):'')+'&travelmode=driving';
 const curL=()=>plan.none?null:leg==='B'&&plan.B?plan.B:plan.P;
