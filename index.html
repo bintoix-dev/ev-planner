@@ -2114,7 +2114,8 @@ function render(){
 const HMAX=2/24,HMIN=1e5,HMC=new Map(); // at most 2 hours longer, at least Rp100,000 cheaper, and Rp100,000 for every extra hour
 /* What is known about the roads of a plan: good, less good, danger. Only from the user's lists and notes; a road that is not here has no information.
    [towns next to each other on the way (or one town), good, less good, danger] */
-const JINFO=[[/^Tawangmangu/,/^Telaga Sarangan/,'','lewat pegunungan, baterai lebih boros','Tawangmangu–Cemoro Sewu–Sarangan tanjakan dan turunan sangat curam, longsor lagi 25 dan 27 Desember 2026 di Gondosuli, ada di daftar jalan yang dihindari'],
+const JINFO=[[/^Telaga Sarangan/,/^(Rest|Madiun|Ngawi)/,'lewat Maospati–Magetan, jalur yang tercatat aman'],
+ [/^Tawangmangu/,/^Telaga Sarangan/,'','lewat pegunungan, baterai lebih boros','Tawangmangu–Cemoro Sewu–Sarangan tanjakan dan turunan sangat curam, longsor lagi 25 dan 27 Desember 2026 di Gondosuli, ada di daftar jalan yang dihindari'],
  [/^Wonogiri \(Manyaran/,0,'lengang','lebih sempit, minim SPBU dan lampu jalan','lewat Manyaran siang hari saja'],
  [/^Wonogiri$/,/^(Pacitan|Punung|Pantai Klayar|Wonogiri \(Pracimantoro)/,'lewat Wonogiri jalan nasional lebar, terang, tanjakan paling landai, aman siang dan malam','ramai di dalam kota'],
  [/^Pacitan/,/^Ponorogo/,'lewat Ponorogo jalan nasional yang dilalui bus besar, banyak SPBU','memutar lebih jauh','Arjosari–Tegalombo tikungan tajam di tepi jurang, sering tertutup longsor saat hujan deras'],
