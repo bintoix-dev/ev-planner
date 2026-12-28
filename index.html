@@ -117,7 +117,7 @@ dialog::backdrop{background:#000000a6}
 .jr a.quiet{display:flex;align-items:center;justify-content:center;text-align:center;flex:0 0 118px;text-decoration:none;font-size:15px;line-height:1.25}
 #jkt{margin-top:24px;padding-bottom:8px}#jkt summary h2{display:inline}#jkt summary small{display:block;font-weight:400;color:var(--dim);font-size:15px;margin-top:2px}
 .jb .jc{display:block;font-weight:700;margin-top:4px}.jb .jn{font-weight:700;color:var(--bad)}
-#dSet{padding-bottom:8px}#dSet>summary small{display:block;font-weight:400;color:var(--dim);font-size:15px;margin-top:2px}
+#setelan summary small{overflow-wrap:anywhere;display:block;font-weight:400;color:var(--dim);font-size:15px;margin-top:2px}
 .pick .tt,.sg .tt{display:block;font-weight:400;font-size:14px;line-height:1.25}.ttn{font-weight:400;margin-top:6px}#fr{margin-top:12px}#fr button{width:100%;overflow-wrap:anywhere}.pl button small{display:block;font-weight:400;color:var(--dim);margin-top:2px}.pl em{font-style:normal;font-weight:700;font-size:14px;color:var(--link)}
 .pick b,.sg b,.nm span,.ttn,.say,#jkt,.stg h3,.stg li,#db p,.pl button,#cw button,#dt{overflow-wrap:anywhere}
 /* the green box: label on the left, value on the right, one line between rows */
@@ -165,10 +165,11 @@ dialog::backdrop{background:#000000a6}
     <button class="act" id="mp" style="margin:0 0 14px">Buka rute di Google Maps</button>
     <p id="edited" hidden></p><ol class="trip" id="trip"></ol></section>
 
-  <section id="setelan"><details id="dSet"><summary><h2>Setelan perjalanan</h2><small id="setS"></small></summary><div class="set" id="setA"></div>
-    <div style="padding-top:18px"><h3>Singgah atau menginap</h3><div id="sing"></div><button class="quiet" id="addS" style="margin-top:12px">Tambah tempat singgah</button></div>
-    <details id="dBaterai" style="margin-top:18px"><summary>Baterai dan charging</summary><div class="set" id="setB"></div></details>
-    <details id="dMobil"><summary>Kecepatan, mobil, dan koreksi konsumsi</summary><div class="set" id="setC"></div><div id="kal"></div></details></details>
+  <section id="setelan">
+    <details id="dSet"><summary><h2>Setelan perjalanan</h2><small id="setS"></small></summary><div class="set" id="setA"></div><h3>Singgah atau menginap</h3><div id="sing"></div><button class="quiet" id="addS" style="margin:12px 0 18px">Tambah tempat singgah</button></details>
+    <details id="dBaterai"><summary><h2>Baterai dan charging</h2><small id="sumB"></small></summary><div class="set" id="setB"></div></details>
+    <details id="dCepat"><summary><h2>Kecepatan</h2><small id="sumV"></small></summary><div class="set" id="setV"></div></details>
+    <details id="dMobil"><summary><h2>Mobil dan konsumsi</h2><small id="sumM"></small></summary><div class="set" id="setM"></div><div id="kal"></div></details>
   </section>
 
   <section id="banding"><details id="dBanding"><summary><h2>Bandingkan pilihan</h2></summary><div class="cmp" id="cmp"></div></details></section>
@@ -2098,25 +2099,29 @@ function compare(R){const T=R.sh===RT,d='Detail '+R.sh,G=a=>Engine.get(d,a),c=T?
   $('cmp').innerHTML=h+'<p style="grid-column:1/-1;color:var(--dim);font-size:15px">Hitungan kasar untuk membandingkan, jadi bisa sedikit berbeda dari rencana di atas. Ketuk salah satu untuk memakainya.</p>';if($('auto'))$('auto').onclick=()=>{S.rute='';go()}}
 /* --- settings --- */
 const F=(id,lb,hint,unit,o={})=>({id,lb,hint,unit,...o});
-const FA=[F('jenis','Jenis perjalanan','',0,{opt:[['pp','Pergi & pulang'],['p','Pergi saja']]}),F('ke','Tujuan pulang','Kosong berarti kembali ke asal',0,{pick:1}),F('jp','Jam berangkat pergi','',0,{time:1}),F('sp','Baterai saat pergi','','%',{min:10,max:100}),F('jb','Jam berangkat pulang','',0,{time:1}),F('sb','Baterai saat pulang','Kosong berarti sisa saat tiba','%',{min:10,max:100,blank:1})];
-const FB=[F('tiba','Target sisa baterai saat tiba','','%',{min:5,max:90}),F('margin','Batas aman di setiap stop','Boleh 35% bila SPKLU pasti ada','%',{min:5,max:80}),F('target','Charge sampai','80% paling hemat waktu','%',{min:30,max:100}),F('prio','Utamakan SPKLU mulai','Yang lebih lambat dipakai bila terpaksa','kW',{min:0,max:400}),F('kapal','Baterai maksimal saat naik kapal','Aturan ASDP 50%. Isi 100 untuk tanpa batas','%',{min:20,max:100}),F('mode','Pemilihan stop','',0,{opt:[['auto','Otomatis'],['manual','Hanya yang saya pilih']]}),F('isi','Charge sekalian saat singgah atau makan','',0,{opt:[['1','Ya'],['0','Tidak']],bool:1})];
-const FC=[F('tol','Kecepatan rata-rata tol','Memengaruhi waktu dan konsumsi','km/j',{min:40,max:140}),F('non','Kecepatan rata-rata non-tol','Jalan gunung dihitung sendiri','km/j',{min:10,max:90}),F('angin','Angin dari depan','Minus berarti dari belakang','km/j',{min:-40,max:60}),F('beban','Penumpang dan barang','4 orang + bagasi sekitar 300 kg','kg',{min:0,max:900}),F('mobil','Mobil','',0,{opt:CARS.map(c=>[c,c]),wide:1}),F('kwh','Kapasitas baterai','','kWh',{min:10,max:200,cus:1}),F('dc','Daya DC maksimal','','kW',{min:5,max:400,cus:1}),F('kons','Konsumsi di 80 km/jam','per 100 km','kWh',{min:8,max:40,cus:1}),F('berat','Berat mobil kosong','','kg',{min:500,max:4000,cus:1}),F('kor','Koreksi konsumsi','Minus lebih irit, plus lebih boros','%',{min:-60,max:100})];
-const ALL=[...FA,...FB,...FC];
+const FA=[F('jenis','Jenis perjalanan','',0,{opt:[['pp','Pergi & pulang'],['p','Pergi saja']]}),F('ke','Tujuan pulang','Kosong berarti kembali ke asal',0,{pick:1}),F('jp','Jam berangkat pergi','',0,{time:1}),F('jb','Jam berangkat pulang','',0,{time:1})];
+const FB=[F('sp','Baterai saat pergi','','%',{min:10,max:100}),F('sb','Baterai saat pulang','Kosong berarti sisa saat tiba','%',{min:10,max:100,blank:1}),F('tiba','Target sisa baterai saat tiba','','%',{min:5,max:90}),F('margin','Batas aman di setiap stop','Boleh 35% bila SPKLU pasti ada','%',{min:5,max:80}),F('kapal','Baterai maksimal saat naik kapal','Aturan ASDP 50%. Isi 100 untuk tanpa batas','%',{min:20,max:100}),F('target','Charge sampai','80% paling hemat waktu','%',{min:30,max:100}),F('prio','Utamakan SPKLU mulai','Yang lebih lambat dipakai bila terpaksa','kW',{min:0,max:400}),F('mode','Pemilihan stop','',0,{opt:[['auto','Otomatis'],['manual','Hanya yang saya pilih']]}),F('isi','Charge sekalian saat singgah atau makan','',0,{opt:[['1','Ya'],['0','Tidak']],bool:1})];
+const FV=[F('tol','Kecepatan rata-rata tol','Memengaruhi waktu dan konsumsi','km/j',{min:40,max:140}),F('non','Kecepatan rata-rata non-tol','Jalan gunung dihitung sendiri','km/j',{min:10,max:90}),F('angin','Angin dari depan','Minus berarti dari belakang','km/j',{min:-40,max:60})];
+const FK=[F('mobil','Mobil','',0,{opt:CARS.map(c=>[c,c]),wide:1}),F('kwh','Kapasitas baterai','','kWh',{min:10,max:200,cus:1}),F('dc','Daya DC maksimal','','kW',{min:5,max:400,cus:1}),F('kons','Konsumsi di 80 km/jam','per 100 km','kWh',{min:8,max:40,cus:1}),F('berat','Berat mobil kosong','','kg',{min:500,max:4000,cus:1}),F('beban','Penumpang dan barang','4 orang + bagasi sekitar 300 kg','kg',{min:0,max:900}),F('kor','Koreksi konsumsi','Minus lebih irit, plus lebih boros','%',{min:-60,max:100})];
+const ALL=[...FA,...FB,...FV,...FK];
 function field(f){const v=S[f.id];let c;
   if(f.pick)c=`<button class="quiet" id="f_${f.id}" style="width:100%;text-align:left"></button>`;
   else if(f.opt)c=`<select id="f_${f.id}">${f.opt.map(([a,b])=>`<option value="${esc(a)}">${esc(b)}</option>`).join('')}</select>`;
   else if(f.time)c=`<input id="f_${f.id}" type="time">`;
   else c=`<div class="unit"><input id="f_${f.id}" type="number" inputmode="${f.min<0?'text':'decimal'}" min="${f.min}" max="${f.max}"><span>${f.unit}</span></div>`;
   return`<div class="row${f.wide||f.pick?' wide':''}" id="r_${f.id}"><label for="f_${f.id}">${f.lb}${f.hint?`<small>${f.hint}</small>`:''}</label>${c}</div>`}
-$('setA').innerHTML=FA.map(field).join('');$('setB').innerHTML=FB.map(field).join('');$('setC').innerHTML=FC.map(field).join('');
+for(const[i,l]of[['setA',FA],['setB',FB],['setV',FV],['setM',FK]])$(i).innerHTML=l.map(field).join('');
 /* --- leave now: takes the phone's clock once, so the plan stays put while driving --- */
 const clock=()=>{const d=new Date();return[d.getHours(),d.getMinutes()].map(x=>String(x).padStart(2,'0')).join(':')};
-$('now').onclick=()=>{S.jp=clock();go();toast(`Berangkat ${S.jp}. Baterai saat pergi ${S.sp}%, ubah di Setelan perjalanan bila beda.`)};
+$('now').onclick=()=>{S.jp=clock();go();toast(`Berangkat ${S.jp}. Baterai saat pergi ${S.sp}%, ubah di Baterai dan charging bila beda.`)};
 $('jpt').onchange=e=>{if(e.target.value){S.jp=e.target.value;go()}};
 function sync(){if(document.activeElement!==$('jpt'))$('jpt').value=S.jp;const nw=S.jp===clock();$('now').classList.toggle('on',nw);$('now').setAttribute('aria-pressed',nw);
   for(const f of ALL){const e=$('f_'+f.id);if(f.pick){e.textContent=S.ke||'Kembali ke asal'}else if(document.activeElement!==e||f.opt)e.value=f.bool?(S[f.id]?'1':'0'):S[f.id];
     $('r_'+f.id).classList.toggle('mod',S[f.id]!==DEF[f.id]);if(f.cus)$('r_'+f.id).hidden=S.mobil!==CUSTOM}
-  $('setS').textContent=[S.jenis==='pp'?'Pergi & pulang':'Pergi saja','berangkat '+S.jp,`baterai ${S.sp}%`,S.singgah.length?S.singgah.length+' singgah':''].filter(Boolean).join(', ');
+  const pp=S.jenis==='pp',sum={setS:[pp?'Pergi & pulang':'Pergi saja','berangkat '+S.jp,pp&&'pulang '+S.jb,S.singgah.length&&S.singgah.length+' singgah'],
+    sumB:[`Berangkat ${S.sp}%`,`charge sampai ${S.target}%`,`tiba ${S.tiba}%`,S.mode!=='auto'&&'stop pilihan saya'],
+    sumV:[`Tol ${S.tol} km/jam`,`non-tol ${S.non} km/jam`,S.angin&&`angin ${S.angin} km/jam`],sumM:[S.mobil,S.kor&&`koreksi ${String(S.kor).replace('-','−')}%`]};
+  for(const i in sum)$(i).textContent=sum[i].filter(Boolean).join(', ');
   for(const i of['ke','jb','sb'])$('r_'+i).hidden=S.jenis!=='pp'}
 for(const f of ALL){const e=$('f_'+f.id);if(f.pick){e.onclick=()=>picker('Tujuan pulang',S.ke,x=>{S.ke=x;go()},plan.none?null:plan.sh,'Kembali ke asal');continue}
   e.addEventListener(f.opt||f.time?'change':'input',()=>{let v=e.value;if(f.bool)v=v==='1';else if(!f.opt&&!f.time){if(v===''){if(!f.blank)return;v=''}else{v=+v;if(!isFinite(v)||v<f.min||v>f.max)return}}else if(f.time&&!v)return;S[f.id]=v;later()});
@@ -2295,7 +2300,7 @@ $('legP').onclick=()=>{leg='P';render()};$('legB').onclick=()=>{if(plan.B){leg='
 $('all').onclick=()=>{all=!all;render()};
 $('trip').onclick=e=>{const b=e.target.closest('button.st');if(b)stopSheet((leg==='B'?plan.B:plan.P).rows[+b.dataset.i])};
 {let o={};try{o=JSON.parse(localStorage.getItem('ev-buka')||'{}')||{}}catch(e){}   // remember which sections are open
-for(const id of['dSet','dBaterai','dMobil','dBanding','jkt']){const d=$(id);d.open=!!o[id];d.addEventListener('toggle',()=>{o[id]=d.open;try{localStorage.setItem('ev-buka',JSON.stringify(o))}catch(e){}})}}
+for(const id of['dSet','dBaterai','dCepat','dMobil','dBanding','jkt']){const d=$(id);d.open=!!o[id];d.addEventListener('toggle',()=>{o[id]=d.open;try{localStorage.setItem('ev-buka',JSON.stringify(o))}catch(e){}})}}
 $('cmp').onclick=e=>{const b=e.target.closest('.b');if(!b)return;const d=b.dataset;if(d.rt!==undefined)S.rute=Engine.get('Daftar','A'+(2+ +d.rt));else if(d.tg)S.target=+d.tg;else if(d.sp)S.tol=+d.sp;else return;go();toast('Rencana dihitung ulang')};
 $('reset').onclick=()=>{UNDO=null;const old=JSON.stringify(S);S=fresh();leg='P';all=false;go();$('toast').hidden=false;$('toast').innerHTML='Semua isian kembali ke awal. <button class="quiet" id="undo" style="color:inherit;border-color:currentColor;margin-left:8px">Batalkan</button>';clearTimeout(toast.h);toast.h=setTimeout(()=>$('toast').hidden=true,7000);$('undo').onclick=()=>{S=take(JSON.parse(old));$('toast').hidden=true;go()}};
 $('share').onclick=async()=>{const u=location.href.split('#')[0]+'#t='+enc(diff()),d={title:'EV Road Trip Planner',text:`${ttl(S.asal)} → ${ttl(S.tujuan)}`,url:u};try{if(navigator.share&&!framed)await navigator.share(d);else{await navigator.clipboard.writeText(u);toast('Link perjalanan disalin')}}catch(e){if(e.name!=='AbortError'){open('Link perjalanan',`<input id="lk" readonly value="${esc(u)}">`);$('lk').select()}}};
