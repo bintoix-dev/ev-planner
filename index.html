@@ -1856,6 +1856,45 @@ const tpos=(n,c)=>TROW[n]?Engine.base(TR,'LMNOPQRSTUVWXYZ'[c]+TROW[n]):null;
 const SBIT={6:256,7:4,8:32,9:32},SKEY={6:['Pelabuhanratu (Sukabumi)','Pameungpeuk (Garut)','Pangandaran (Pantai Barat)','Cilacap (pusat kota)','Kebumen (pusat kota)','Wonosari (Gunungkidul)','Trenggalek (pusat kota)','Lumajang (pusat kota)','Jember (pusat kota)'],7:['Tasikmalaya (pusat kota)','Pangandaran (Pantai Barat)','Cilacap (pusat kota)','Wonosari (Gunungkidul)','Pantai Prigi (Trenggalek)'],8:['Tasikmalaya (pusat kota)','Purwokerto (jalur selatan)','Wonosari (Gunungkidul)']};SKEY[9]=SKEY[8];
 const south=(c,a,z)=>SBIT[c]&&mask(a,c)&mask(z,c)&SBIT[c]?(()=>{const x=tpos(a,c),y=tpos(z,c),k=SKEY[c].filter(n=>(tpos(n,c)-x)*(tpos(n,c)-y)<0).map(n=>n.replace(/ \(.*/,''));return'Jalan biasa lewat '+(k.length>4?[k[0],k[k.length>>1],k[k.length-1]]:x>y===(c!==9)?k.reverse():k).join(', ').replace(/^$/,'selatan')})():'';
 const SL=new Set(Object.keys(TROW).filter(n=>{let s=false;for(let c=0;c<15;c++)if(isnum(tpos(n,c))){if(!SBIT[c]||mask(n,c)!==SBIT[c])return false;s=true}return s})),SAMA={'Purwokerto (pusat kota)':'Purwokerto (jalur selatan)'};
+/* --- every road joined up: north coast, toll road, middle and southern roads ---
+   The workbook only plans along fixed corridors. Here the same corridors become one road map: neighbours on a branch are joined with the workbook's km,
+   and a place that lies on two corridors links them. A trip or stopover that no single corridor has is then planned over the fastest way through that map,
+   by writing it into a spare corridor of the workbook. */
+const CL='LMNOPQRSTUVWXYZ',LINK=[['Purwokerto (pusat kota)','Purwokerto (jalur selatan)'],['Cilacap (pusat kota)','Cilacap (lewat Purwokerto)']];
+const NOPASS=/^Dieng \(exit (Weleri|Bojong|Pemalang)|^Bromo|⚠|^Kawah Ijen/; // no driving through: steep roads, sea of sand
+let NG=null;
+function roads(){if(NG)return NG;const g=new Map(),add=(a,b,km)=>{if(a===b)return;if(!g.has(a))g.set(a,new Map());const m=g.get(a);if(!m.has(b)||m.get(b)>km)m.set(b,km)},E=(c,n)=>Engine.base(TR,c+TROW[n]);
+  const at=n=>GEO[n]||RAX[n],cg=n=>+E('CG',n)||0,id=n=>cg(n)>0?n+'@':n,N=Object.keys(TROW),RET=[2,3,9,13,14],town=n=>n.replace(/ [(⭐⚠].*/,''),lone=new Set(),ex=new Set();
+  // neighbours in a corridor that cannot be neighbours on the road (km far below the straight line) belong to different branches
+  const sane=(a,b,km)=>{const x=at(a),y=at(b);return!x||!y||km+cg(a)+cg(b)+22>=line(x,y)};
+  for(const n of N){const s=cg(n);if(s>0){add(n,n+'@',s);add(n+'@',n,s)}}
+  for(let c=0;c<15;c++){const two=Engine.base('Daftar','D'+(2+c))==1,L=N.map(n=>{let e=E('E',n);if((c===4||c===5)&&/Jakarta–Cikampek/.test(n)||c===7&&/Jakarta–Tangerang|Tangerang–Merak/.test(n))e=e==='A'?'B':'A';return[n,tpos(n,c),mask(n,c),e,/titik awal/.test(E('C',n))||isHub(n),/pusat kota/.test(E('C',n))&&!cg(n)]}).filter(x=>isnum(x[1])&&x[2]&&!((c===4||c===5)&&/^(Sukabumi|Ciawi|Bogor|Sentul) \(/.test(x[0]))).sort((x,y)=>x[1]-y[1]);
+    // two-way corridors: only the rest areas on this side of the road (A = away from Jakarta, so it runs the other way on the far side of Jakarta)
+    // starting points in Jakarta are ends of the road, never passed through
+    for(const s of two?[1,-1]:[1])for(let b=0;b<24;b++){const l=(s>0?L:[...L].reverse()).filter(x=>x[2]>>>b&1&&!(two&&(x[3]==='A'&&s<0||x[3]==='B'&&s>0))),real=SBIT[c]===2**b,J=(u,v)=>{const km=Math.abs(v[1]-u[1]);if(sane(u[0],v[0],km))add(id(u[0]),id(v[0]),km)};
+      // a town centre is a side road: its km are right towards Jakarta only, so it hangs on its own exit, or else on the neighbour on that side (on the southern roads it lies on the road itself)
+      const leaf=x=>x[5]&&!x[4]&&!real,T=l.filter(x=>!leaf(x)),R=RET.includes(c)||s<0;
+      let p=null,hb=[];for(const x of T){if(p)J(p,x);if(x[4]){if(!p||p[4])hb.push(x);else hb=[x];if(!p)p=null}else{for(const y of hb)if(y!==p)J(y,x);p=x;hb=[]}}
+      l.forEach((x,i)=>{if(!leaf(x))return;const near=T.filter(y=>!y[4]&&(R?y[1]*s>=x[1]*s:y[1]*s<=x[1]*s)),o=R?near[0]:near[near.length-1];if(o){const k=Math.abs(o[1]-x[1]);if(sane(o[0],x[0],k))R?add(x[0],id(o[0]),k):add(id(o[0]),x[0],k)}
+        const e=T.filter(y=>/\(exit/.test(y[0])&&town(y[0])===town(x[0])).sort((y,z)=>Math.abs(y[1]-x[1])-Math.abs(z[1]-x[1]))[0];if(e){const k=Math.abs(e[1]-x[1]);if(k>.4&&sane(e[0],x[0],k)){add(x[0],id(e[0]),k);add(id(e[0]),x[0],k);ex.add(x[0])}}lone.add(x[0])})}}
+  roads.lone=[...lone].filter(n=>!ex.has(n));
+  for(const[a,b]of LINK)if(TROW[a]&&TROW[b]){add(a,b,0);add(b,a,0)}
+  const info={};for(const n of N)info[n]={non:/non-tol/.test(E('C',n)),v:+E('I',n)||0,hid:/titik awal|pusat kota/.test(E('C',n)),hub:/titik awal/.test(E('C',n))||isHub(n),boat:/^Kapal/.test(n),cg:+E('CG',n)||0};
+  return NG={g,info}}
+// hours from one place to all others; the speed belongs to the place driven to, as in the workbook
+function spread(a){const{g,info}=roads(),D=new Map([[a,0]]),P=new Map(),done=new Set(),Q=[[0,a]];
+  while(Q.length){let k=0;for(let i=1;i<Q.length;i++)if(Q[i][0]<Q[k][0])k=i;const[d,u]=Q.splice(k,1)[0];if(done.has(u))continue;done.add(u);
+    if(u!==a&&(NOPASS.test(u)||info[u.replace('@','')].hub&&u!==a))continue;
+    for(const[v,km]of g.get(u)||[]){const i=info[v.replace('@','')],j=info[u.replace('@','')],slow=i.non||j.non&&!/^Rest/.test(v)||v.endsWith('@')&&u===v.slice(0,-1)||u.endsWith('@')&&v===u.slice(0,-1),h=i.boat?1:km/(slow?i.non&&i.v||S.non:S.tol),t=d+h+1e-6;
+      if(t<(D.get(v)??1e9)){D.set(v,t);P.set(v,u);Q.push([t,v])}}}
+  return{D,P}}
+// the fastest order of the stopovers, and the road through them: [[place, km from the start], ...]
+function through(a,stops,z){const{g,info}=roads(),W=new Map(),sp=n=>{if(!W.has(n))W.set(n,spread(n));return W.get(n)};let best=null;
+  const go=(at,rest,h,o)=>{if(best&&h>=best.h)return;if(!rest.length){const e=sp(at).D.get(z);if(e!==undefined&&(!best||h+e<best.h))best={h:h+e,o:[...o,z]};return}
+    for(const n of rest){const e=sp(at).D.get(n);if(e!==undefined)go(n,rest.filter(x=>x!==n),h+e,[...o,n])}};go(a,stops,0,[]);if(!best)return null;
+  const R=[[a,0]];let at=a,km=0;for(const n of best.o){const l=[];for(let v=n;v!==at;v=sp(at).P.get(v))l.unshift(v);let u=at;for(const v of l){km+=g.get(u).get(v);R.push([v,km]);u=v}at=n}
+  const must=new Set([a,...best.o]),seen=new Map();for(const[n,k]of R){if(n.endsWith('@'))continue;if(!must.has(n)&&(info[n].hid||info[n].hub))continue;if(LINK.some(l=>l.includes(n)&&!must.has(n)&&l.some(x=>x!==n&&must.has(x))))continue;if(!seen.has(n)||n===z&&k>0)seen.set(n,k)}
+  return{h:best.h,km,pts:[...seen],o:best.o}}
 // 'o' = leaving Jakarta, 'i' = coming in, '' = this leg does not pass Cikampek from or to one of the measured places
 function jdir(a,t){const far=n=>[0,1,8,10,13].some(c=>isnum(tpos(n,c))&&tpos(n,c)>tpos(RA57,c)+3);return JK[a]&&far(t)?'o':JK[t]&&far(a)?'i':''}
 function jput(a,t){const d=jdir(a,t),v=d&&S.jkt[d];if(!v)return;const h=d==='o'?a:t,k=(JK[h][v]||[0,0])[d==='o'?0:1];if(!k)return;
@@ -2141,7 +2180,7 @@ addEventListener('beforeprint',printed);$('pr').onclick=()=>{printed();print()};
 /* --- events --- */
 function go(){clearTimeout(go.h);try{plan=run();if(plan.none||!plan.P.ok)alt()}catch(e){console.error(e);toast('Maaf, hitungan gagal. Tekan Reset untuk mulai lagi.');return}if(!plan.none&&!plan.B)leg='P';save();sync();render();if(!$('kal').contains(document.activeElement))kal()}
 const later=()=>{clearTimeout(go.h);go.h=setTimeout(go,220)};
-const place=(k,x,tt)=>{S[k]=x;const l=typedAll().filter(z=>z.t!==x&&(z.t===S.asal||z.t===S.tujuan));if(tt)l.push(tt);S.tt=l.find(z=>z.t===S.tujuan)||null;S.ta=l.find(z=>z.t===S.asal&&z!==S.tt)||null;if(k==='asal'&&tt)mpFrom='asal';S.rute='';S.reg='';leg='P';shown=8;go()};
+const place=(k,x,tt)=>{S[k]=x;const l=typedAll().filter(z=>z.t!==x&&(z.t===S.asal||z.t===S.tujuan));if(tt)l.push(tt);S.tt=l.find(z=>z.t===S.tujuan)||null;S.ta=l.find(z=>z.t===S.asal&&z!==S.tt)||null;if(k==='asal')mpFrom='';S.rute='';S.reg='';leg='P';shown=8;go()};
 /* --- phone location: stays in memory, never saved, shared or sent anywhere --- */
 let POS=null,gpsFor='';
 const kmt=d=>d<10?d.toFixed(1).replace('.',',')+' km':Math.round(d)+' km';
@@ -2169,7 +2208,7 @@ function fromHere(p){
   gnote(`Asal dari GPS: ${pick[0]}, ${pick[1]<1?'kurang dari 1 km':'±'+kmt(pick[1])+' garis lurus'} dari posisi Anda.${pick[1]>5?' Jarak ke sana belum masuk hitungan.':''}${p[2]>3?` Sinyal GPS kurang akurat (±${kmt(p[2])}).`:''}${extra} Sesuaikan juga baterai dan jam berangkat di Setelan.`)}
 $('gps').onclick=()=>{const b=$('gps');b.disabled=true;$('gpst').textContent='Mencari posisi…';gnote('');locate(p=>{b.disabled=false;$('gpst').textContent='Dari lokasi saya';if(p)fromHere(p)},t=>gnote(t,true))};
 $('pa').onclick=()=>picker('Berangkat dari mana?',S.asal,x=>place('asal',x),null,null,true,{back:'pa',near:(n,xy,a,q)=>nearList(n,xy,a,q,'asal')});$('pt').onclick=()=>picker('Mau ke mana?',S.tujuan,x=>place('tujuan',x),null,null,false,{back:'pt',near:nearList});
-$('swap').onclick=()=>{[S.asal,S.tujuan,S.ta,S.tt]=[S.tujuan,S.asal,S.tt,S.ta];S.ke='';S.rute='';leg='P';go()};
+$('swap').onclick=()=>{[S.asal,S.tujuan,S.ta,S.tt]=[S.tujuan,S.asal,S.tt,S.ta];mpFrom='';S.ke='';S.rute='';leg='P';go()};
 $('regions').onclick=e=>{const r=e.target.dataset.r;if(r){S.reg=r;S.rute='';go()}};
 $('legP').onclick=()=>{leg='P';render()};$('legB').onclick=()=>{if(plan.B){leg='B';render()}};
 $('all').onclick=()=>{all=!all;render()};
@@ -2258,7 +2297,7 @@ let TJ={};try{TJ=JSON.parse(localStorage.getItem('ev-alamat')||'{}')||{}}catch(e
 const gq=n=>{let m;return QM[n]||(/^Rest Area/.test(n)?n.replace(/[()]/g,''):/^Dieng/.test(n)?'Dieng Plateau':(m=/^(.*?) \(exit (.*?)\)$/.exec(n))?`Gerbang Tol ${m[2]}${m[2].includes(m[1])?'':', '+m[1]}`:/^SPKLU/.test(n)?n.replace(/ \([^)]*\)$/,''):(m=/^(.*?) \((.*?)\)$/.exec(n))?(m[2]==='pusat kota'?m[1]+', Indonesia':m[2]+', '+m[1]):n+', Indonesia')};
 const gp=n=>TJ[n]||(RAX[n]?RAX[n].join(','):QXY[n]||(/^Dieng/.test(n)?QXY['Dieng ⭐ (exit Pejagan)']:gq(n)));
 const gz=q=>q.gp?gp(q.gp):q.xy||gp(q.nama);
-let WMAX=9,mpFrom='gps';try{if(localStorage.getItem('ev-titik')==='3')WMAX=3}catch(e){} // Google's limits per link: 9 stops in the app and on computers, 3 in phone and car browsers
+let WMAX=9,mpFrom='';try{if(localStorage.getItem('ev-titik')==='3')WMAX=3}catch(e){} // Google's limits per link: 9 stops in the app and on computers, 3 in phone and car browsers
 /* Roads the plan takes but Google Maps would swap for a shorter one: pass-through points (on the main road) that keep it on the planned exit.
    [row of the plan, name, point, skip when one of these is already a stop, exit row the point must stay next to, only when the plan also has this row]
    Exit '@': the row is the destination itself, so the point goes on its access road (before it, or after it when the trip starts there). */
@@ -2279,14 +2318,15 @@ function stages(L){const r=L.rows,o=[],P=mpPts(L);let k=0,a=0;
 const TOWN=/^(?!Dieng|Bromo|SPKLU).*(Kajen|Kalibening|Wanayasa|Batur|Bumiayu|Ajibarang|Purwokerto|Banjarnegara \(pusat|Wonosobo|Sukorejo|Candiroto|Ngadirejo|Parakan|Kledung|Secang|Temanggung \(pusat|Randudongkal|Belik|Bobotsari|Purbalingga \(pusat|Sukapura|Ngadisari|Pasrepan|Purwodadi|Nongkojajar|Tumpang|Manyaran|Pracimantoro|Tasikmalaya|Majenang|Pangandaran|Cilacap|Kebumen|Wonosari|Punung|Panggul|Prigi|Trenggalek \(pusat|Tulungagung \(pusat|Pelabuhanratu|Sindangbarang|Pameungpeuk|Cipatujah|Dampit|Lumajang|Jember)/;
 const road=L=>{const r=L.rows;if(!VIA.some(v=>r.some(q=>q.nama===v[0])))return'';const G=q=>(/TOL: (?!GT )(.*?)(?: ·|$)/.exec(q.tol||'')||[])[1],v=q=>{const w=VIA.filter(a=>a[4]==='@'&&a[0]===q.nama).map(a=>a[1].replace(/ \((?:jalan|alun).*/,''));return q.first?w.reverse():w};return[...new Set(r.filter(q=>q.first?G(q)||v(q).length:(/^SPKLU EVCity Wonosobo/.test(q.nama)||TOWN.test(q.nama)||q.last||/(KELUAR|MASUK) TOL/.test(q.tol||''))).flatMap(q=>{const g=G(q),w=v(q),z=nm(q);return q.first?[...w,g&&'exit '+g].filter(Boolean):q.last?[g&&'exit '+g,...w,z].filter(Boolean):z}))].join(', ')};
 const nm=q=>{if(q.tt)return q.tt;const m=/^(.*?) \((.*?)\)$/.exec(q.nama.replace(' ⭐',''));return /^SPKLU/.test(q.nama)?'Wonosobo':q.last||!m?(AT[q.nama]||'').split(/,/)[0]||q.nama.replace(/ ⭐?.*\(exit.*/,''):m[2]==='pusat kota'?m[1]:m[2].replace(', via Parakan','')};
-const gurl=s=>'https://www.google.com/maps/dir/?api=1'+(mpFrom==='asal'?'&origin='+encodeURIComponent(gz(s.from)):'')+'&destination='+encodeURIComponent(gz(s.to))+(s.w.length?'&waypoints='+s.w.map(q=>encodeURIComponent(gz(q))).join('%7C'):'')+'&travelmode=driving';
+const from=()=>mpFrom||(gpsFor&&gpsFor===S.asal&&leg==='P'?'gps':'asal'); // '' = not chosen: the start of the plan, unless the origin came from the phone's position
+const gurl=s=>'https://www.google.com/maps/dir/?api=1'+(from()==='asal'?'&origin='+encodeURIComponent(gz(s.from)):'')+'&destination='+encodeURIComponent(gz(s.to))+(s.w.length?'&waypoints='+s.w.map(q=>encodeURIComponent(gz(q))).join('%7C'):'')+'&travelmode=driving';
 const curL=()=>plan.none?null:leg==='B'&&plan.B?plan.B:plan.P;
 const why=q=>q.tt&&!q.sing?'':q.last&&AT[q.nama]?'sampai '+AT[q.nama]:q.via?'cuma lewat, tidak dijadwalkan berhenti':q.ch?`charge ${pct(q.soc)} → ${pct(q.soc2)}`:q.sing?'singgah':q.makan>0?'istirahat':'';
 function peta(){const L=curL();if(!L||!L.ok)return;const G=stages(L),ZQ=L.rows[L.rows.length-1],Z=ZQ.nama,exact=!!RAX[Z]||!!ZQ.tt;
   open('Buka rute di Google Maps',`<p>${esc(lab(L.rows[0]))} ke ${esc(lab(ZQ))}${leg==='B'?' (pulang)':''}. ${G.length>1?`Google Maps menerima paling banyak ${WMAX} titik per tautan${WMAX===3?' di browser':''}, jadi rute ini dibagi ${G.length} tahap. Buka tahap berikutnya setelah sampai.`:''}</p>
+  <h3 class="gl">Mulai dari mana?</h3><div class="chips" style="margin:6px 0 4px"><button class="chip" data-f="asal" aria-pressed="${from()==='asal'}">${esc(short(lab(L.rows[0])))}</button><button class="chip" data-f="gps" aria-pressed="${from()==='gps'}">Posisi saya sekarang</button></div><p class="dimp">${from()==='gps'?'Siap jalan: di Google Maps tinggal tekan Mulai.':'Rute digambar dari '+esc(short(lab(L.rows[0])))+', walaupun Anda sedang di tempat lain. Kalau sudah mau jalan, pilih "Posisi saya sekarang".'}</p>
   ${road(L)?`<p><b>Jalurnya:</b> ${esc(road(L))}.</p>`:''}
   ${exact?'':`<label class="gl" for="ga">Alamat tujuan yang pasti (opsional)</label><div class="ga"><input id="ga" type="text" autocomplete="off" enterkeyhint="done" placeholder="${esc(gq(Z))}" value="${esc(TJ[Z]||'')}"><button class="quiet" id="gs">Simpan</button></div><p class="dimp">Contoh: nama hotel atau alamat rumah. Hanya disimpan di perangkat ini.</p>`}
-  <h3 class="gl">Mulai dari</h3><div class="chips" style="margin:6px 0 4px"><button class="chip" data-f="gps" aria-pressed="${mpFrom==='gps'}">Posisi saya</button><button class="chip" data-f="asal" aria-pressed="${mpFrom==='asal'}">Titik asal rencana</button></div><p class="dimp">${mpFrom==='gps'?'Siap jalan: di Google Maps tinggal tekan Mulai.':'Untuk melihat rutenya dulu dari rumah.'}</p>
   ${mpPts(L).length>5?`<h3 class="gl">Titik per tautan</h3><div class="chips" style="margin:6px 0 4px"><button class="chip" data-w="9" aria-pressed="${WMAX===9}">Sampai 9 (aplikasi)</button><button class="chip" data-w="3" aria-pressed="${WMAX===3}">Bagi per 3 (browser)</button></div><p class="dimp">Kalau tautan terbuka di browser atau layar mobil dan sebagian titik hilang, pakai yang per 3.</p>`:''}
   ${G.map((s,i)=>`<section class="stg"><h3>${G.length>1?`Tahap ${i+1}: `:''}${G.length>1?"sampai":"Sampai"} ${esc(short(lab(s.to)))}</h3><ol>${[...s.w,s.to].map(q=>`<li>${esc(lab(q))}${why(q)?` <small>${why(q)}</small>`:''}</li>`).join('')}</ol>
   ${s.out.length?`<p class="dimp">Di rencana ini keluar tol di ${esc(s.out.join(', '))}.</p>`:''}<div class="chips" style="margin:10px 0 0"><a class="act" href="${esc(gurl(s))}" target="_blank" rel="noopener">Buka di Google Maps</a><button class="quiet" data-q="${i}">Kode QR</button></div></section>`).join('')}
