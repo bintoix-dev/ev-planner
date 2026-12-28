@@ -1792,7 +1792,7 @@ const isHub=n=>HUBS.has(n);
 let TOUCH=[];
 function put(sh,a,v){Engine.set(sh,a,v);TOUCH.push([sh,a])}
 const OC=new Map(); // which stopovers are off the route depends on the places only, so it is worked out once per set of places
-function run(){const k=JSON.stringify([S.asal,S.tujuan,S.ke,S.rute,S.reg,S.jenis,S.singgah.map(g=>[g.t,g.arah,!!g.xy])]),o=S.singgah.length&&OC.get(k),p=o?calcOff(S.singgah.map((g,i)=>o.includes(i)?null:g),o):run0();if(!o&&!p.none&&S.singgah.length)OC.set(k,p.off);return p.none||p.sh!==RT||!S.singgah.length?p:ways(p)}
+function run(){const k=JSON.stringify([S.asal,S.tujuan,S.ke,S.rute,S.reg,S.jenis,S.singgah.map(g=>[g.t,g.arah,!!g.xy])]),o=S.singgah.length&&OC.get(k),p=o?calcOff(S.singgah.map((g,i)=>o.includes(i)?null:g),o):run0();if(!o&&!p.none&&S.singgah.length)OC.set(k,p.off);return p.none||p.sh!==RT||!S.singgah.length?joined(p):joined(ways(p))}
 function run0(){
   // A stopover off the route makes the workbook report the whole trip as impossible, so plan without it and say which one.
   // A typed stopover needs a listed place of its own: not the start, the destination or another stopover.
@@ -1833,7 +1833,7 @@ function ways(p){let last=null;const sg=S.singgah.map((g,i)=>p.off.includes(i)?n
     if(!opt.tol&&!opt.biasa&&!opt.selatan){if(o)off.push(i);continue}
     const cost=x=>x.L.rp+x.L.tol,best=['tol','biasa','selatan'].filter(k=>opt[k]).sort((x,y)=>opt[x].L.total-opt[y].L.total)[0],cur=g.w&&opt[g.w]?g.w:best;
     sg[i]=opt[cur].x;if(last&&last.x===sg[i])last.sg=sg.slice();way.push({i,d,cur,best,sel:opt.selatan?[8,7,6,9].map(c=>mask(opt.selatan.x.t,c)&&south(c,hz,end)).find(Boolean)?.replace('Jalan biasa l','L'):'',n:g.n||g.t.replace(' ⭐',''),end,r,from:T&&T.xy?T.t:'',o,opt:Object.fromEntries(Object.entries(opt).filter(x=>x[1]).map(([k,x])=>[k,{total:x.L.total,km:x.L.km,rp:cost(x),n:x.L.n,tiba:x.L.tiba,hari:x.L.hari}]))})}
-  q=last&&last.sg&&last.sg.every((g,i)=>g===sg[i])?last.y:calc(sg);q.off=off;q.way=way;return q}
+  q=last&&last.sg&&last.sg.every((g,i)=>g===sg[i])?last.y:calc(sg);q.off=off;q.way=way;q.sgx=sg.slice();return q}
 // The ordinary road in the workbook's terms: the destination comes straight after the stopover on the same branch, and what lies behind it is left out.
 function bypass(g,d,ke){const t=S.tujuan,home=d==='P'?S.asal:ke||S.asal,s=d==='P'?1:-1,B=(Engine.base(TR,'CG'+TROW[t])||0);let D=g.bi-B,E=(g.xy?ttkm(g):0)+(Engine.base(TR,'CG'+TROW[g.t])||0);
   if(E&&D-E<1){const h=Math.max(.5,(E+Math.max(D,1)-1)/2);put(TR,'CG'+TROW[g.t],h);D=1}else D=Math.max(1,D-E);
@@ -1862,11 +1862,13 @@ const SL=new Set(Object.keys(TROW).filter(n=>{let s=false;for(let c=0;c<15;c++)i
    by writing it into a spare corridor of the workbook. */
 const CL='LMNOPQRSTUVWXYZ',LINK=[['Purwokerto (pusat kota)','Purwokerto (jalur selatan)'],['Cilacap (pusat kota)','Cilacap (lewat Purwokerto)']];
 const NOPASS=/^Dieng \(exit (Weleri|Bojong|Pemalang)|^Bromo|⚠|^Kawah Ijen/; // no driving through: steep roads, sea of sand
+// connecting roads that are in no corridor, km measured with Google Maps (28 Dec 2026)
+const ROADS=[['Pelabuhanratu (Sukabumi)','Sukabumi (Cibadak)',41.1],['Pelabuhanratu (Sukabumi)','Sukabumi (pusat kota)',60.7],['Sukabumi (pusat kota)','Cianjur (pusat kota)',31.2],['Cidaun (Cianjur)','Ciwidey (Bandung)',70.3],['Cidaun (Cianjur)','Cianjur (pusat kota)',110],['Pameungpeuk (Garut)','Garut (pusat kota)',84.1],['Garut (pusat kota)','Tasikmalaya (pusat kota)',56.8],['Cipatujah (Tasikmalaya)','Tasikmalaya (pusat kota)',73.5],['Banjar (Jawa Barat)','Sidareja (Cilacap)',47.2],['Majenang (Cilacap)','Sidareja (Cilacap)',34.4],['Sidareja (Cilacap)','Kroya (Cilacap)',66.1],['Sidareja (Cilacap)','Kebumen (pusat kota)',112],['Purwokerto (jalur selatan)','Kroya (Cilacap)',29.7],['Purwokerto (jalur selatan)','Cilacap (pusat kota)',51.4],['Wangon (Banyumas)','Cilacap (pusat kota)',32.1],['Wangon (Banyumas)','Banyumas (Ajibarang)',12.2],['Banyumas (Ajibarang)','Cilacap (pusat kota)',44.1],['Purwokerto (pusat kota)','Banjarnegara (pusat kota)',60],['Banjarnegara (pusat kota)','Kebumen (pusat kota)',45.4],['Purworejo (pusat kota)','Magelang (pusat kota)',43.8],['Purworejo (pusat kota)','Yogyakarta (Malioboro)',65.9],['Yogyakarta (Bantul)','Yogyakarta (Malioboro)',12.7],['Yogyakarta (Parangtritis)','Wonosari (Gunungkidul)',63.1],['Pacitan (lewat Wonosari)','Wonogiri',77.4],['Wonogiri','Solo (Kartasura)',55],['Pacitan (lewat Wonosari)','Ponorogo (pusat kota)',75.8],['Ponorogo (pusat kota)','Trenggalek (pusat kota)',49.8],['Ponorogo (pusat kota)','Madiun (exit Madiun)',60.7],['Pantai Prigi (Trenggalek)','Tulungagung (pusat kota)',45.7],['Pantai Prigi (Trenggalek)','Trenggalek (pusat kota)',42.3],['Tulungagung (pusat kota)','Kediri',29.9],['Blitar','Kepanjen (Malang selatan)',61.6],['Kepanjen (Malang selatan)','Malang',21.7],['Lumajang (pusat kota)','Probolinggo (pusat kota)',45],['Jember (pusat kota)','Probolinggo (pusat kota)',88],['Jember (pusat kota)','Lumajang (pusat kota)',64.8],['Jember (pusat kota)','Bondowoso (pusat kota)',33.7],['Bondowoso (pusat kota)','Situbondo',34.6],['Tangerang (exit Cikupa)','Cibubur (exit Cibubur)',56],['Cibubur (exit Cibubur)','Karawang (exit Karawang Barat)',55]];
 let NG=null;
 function roads(){if(NG)return NG;const g=new Map(),add=(a,b,km)=>{if(a===b)return;if(!g.has(a))g.set(a,new Map());const m=g.get(a);if(!m.has(b)||m.get(b)>km)m.set(b,km)},E=(c,n)=>Engine.base(TR,c+TROW[n]);
   const at=n=>GEO[n]||RAX[n],cg=n=>+E('CG',n)||0,id=n=>cg(n)>0?n+'@':n,N=Object.keys(TROW),RET=[2,3,9,13,14],town=n=>n.replace(/ [(⭐⚠].*/,''),lone=new Set(),ex=new Set();
   // neighbours in a corridor that cannot be neighbours on the road (km far below the straight line) belong to different branches
-  const sane=(a,b,km)=>{const x=at(a),y=at(b);return!x||!y||km+cg(a)+cg(b)+22>=line(x,y)};
+  const sane=(a,b,km,t)=>{const x=at(a),y=at(b);return!x||!y||km+cg(a)+cg(b)+(t||(/\(exit/.test(a)&&/\(exit/.test(b)?22:13))>=line(x,y)};
   for(const n of N){const s=cg(n);if(s>0){add(n,n+'@',s);add(n+'@',n,s)}}
   for(let c=0;c<15;c++){const two=Engine.base('Daftar','D'+(2+c))==1,L=N.map(n=>{let e=E('E',n);if((c===4||c===5)&&/Jakarta–Cikampek/.test(n)||c===7&&/Jakarta–Tangerang|Tangerang–Merak/.test(n))e=e==='A'?'B':'A';return[n,tpos(n,c),mask(n,c),e,/titik awal/.test(E('C',n))||isHub(n),/pusat kota/.test(E('C',n))&&!cg(n)]}).filter(x=>isnum(x[1])&&x[2]&&!((c===4||c===5)&&/^(Sukabumi|Ciawi|Bogor|Sentul) \(/.test(x[0]))).sort((x,y)=>x[1]-y[1]);
     // two-way corridors: only the rest areas on this side of the road (A = away from Jakarta, so it runs the other way on the far side of Jakarta)
@@ -1874,10 +1876,11 @@ function roads(){if(NG)return NG;const g=new Map(),add=(a,b,km)=>{if(a===b)retur
     for(const s of two?[1,-1]:[1])for(let b=0;b<24;b++){const l=(s>0?L:[...L].reverse()).filter(x=>x[2]>>>b&1&&!(two&&(x[3]==='A'&&s<0||x[3]==='B'&&s>0))),real=SBIT[c]===2**b,J=(u,v)=>{const km=Math.abs(v[1]-u[1]);if(sane(u[0],v[0],km))add(id(u[0]),id(v[0]),km)};
       // a town centre is a side road: its km are right towards Jakarta only, so it hangs on its own exit, or else on the neighbour on that side (on the southern roads it lies on the road itself)
       const leaf=x=>x[5]&&!x[4]&&!real,T=l.filter(x=>!leaf(x)),R=RET.includes(c)||s<0;
-      let p=null,hb=[];for(const x of T){if(p)J(p,x);if(x[4]){if(!p||p[4])hb.push(x);else hb=[x];if(!p)p=null}else{for(const y of hb)if(y!==p)J(y,x);p=x;hb=[]}}
-      l.forEach((x,i)=>{if(!leaf(x))return;const near=T.filter(y=>!y[4]&&(R?y[1]*s>=x[1]*s:y[1]*s<=x[1]*s)),o=R?near[0]:near[near.length-1];if(o){const k=Math.abs(o[1]-x[1]);if(sane(o[0],x[0],k))R?add(x[0],id(o[0]),k):add(id(o[0]),x[0],k)}
+      let p=null,hb=[];for(const x of T){if(p)J(p,x);if(x[4])hb.push(x);else{for(const y of hb)J(y,x);p=x;hb=[]}}
+      l.forEach((x,i)=>{if(!leaf(x))return;const near=T.filter(y=>!y[4]&&(R?y[1]*s>=x[1]*s:y[1]*s<=x[1]*s)),o=R?near[0]:near[near.length-1];if(o){const k=Math.abs(o[1]-x[1]);if(sane(o[0],x[0],k,5))R?add(x[0],id(o[0]),k):add(id(o[0]),x[0],k)}
         const e=T.filter(y=>/\(exit/.test(y[0])&&town(y[0])===town(x[0])).sort((y,z)=>Math.abs(y[1]-x[1])-Math.abs(z[1]-x[1]))[0];if(e){const k=Math.abs(e[1]-x[1]);if(k>.4&&sane(e[0],x[0],k)){add(x[0],id(e[0]),k);add(id(e[0]),x[0],k);ex.add(x[0])}}lone.add(x[0])})}}
   roads.lone=[...lone].filter(n=>!ex.has(n));
+  for(const[a,b,k]of ROADS)if(TROW[a]&&TROW[b]){add(a,b,k);add(b,a,k)}
   for(const[a,b]of LINK)if(TROW[a]&&TROW[b]){add(a,b,0);add(b,a,0)}
   const info={};for(const n of N)info[n]={non:/non-tol/.test(E('C',n)),v:+E('I',n)||0,hid:/titik awal|pusat kota/.test(E('C',n)),hub:/titik awal/.test(E('C',n))||isHub(n),boat:/^Kapal/.test(n),cg:+E('CG',n)||0};
   return NG={g,info}}
@@ -1885,33 +1888,56 @@ function roads(){if(NG)return NG;const g=new Map(),add=(a,b,km)=>{if(a===b)retur
 function spread(a){const{g,info}=roads(),D=new Map([[a,0]]),P=new Map(),done=new Set(),Q=[[0,a]];
   while(Q.length){let k=0;for(let i=1;i<Q.length;i++)if(Q[i][0]<Q[k][0])k=i;const[d,u]=Q.splice(k,1)[0];if(done.has(u))continue;done.add(u);
     if(u!==a&&(NOPASS.test(u)||info[u.replace('@','')].hub&&u!==a))continue;
-    for(const[v,km]of g.get(u)||[]){const i=info[v.replace('@','')],j=info[u.replace('@','')],slow=i.non||j.non&&!/^Rest/.test(v)||v.endsWith('@')&&u===v.slice(0,-1)||u.endsWith('@')&&v===u.slice(0,-1),h=i.boat?1:km/(slow?i.non&&i.v||S.non:S.tol),t=d+h+1e-6;
-      if(t<(D.get(v)??1e9)){D.set(v,t);P.set(v,u);Q.push([t,v])}}}
+    for(const[v,km]of g.get(u)||[]){const i=info[v.replace('@','')],j=info[u.replace('@','')],slow=i.non||j.non&&!/^Rest/.test(v)||v.endsWith('@')&&u===v.slice(0,-1)||u.endsWith('@')&&v===u.slice(0,-1),h=i.boat?1:km/(slow?i.non&&i.v||S.non:S.tol),t=d+h+2e-5*Math.min(km,60)**2; // a stretch in small pieces wins over the same stretch in one jump, so that the rest areas stay in
+     
+ if(t<(D.get(v)??1e9)){D.set(v,t);P.set(v,u);Q.push([t,v])}}}
   return{D,P}}
 // the fastest order of the stopovers, and the road through them: [[place, km from the start], ...]
 function through(a,stops,z){const{g,info}=roads(),W=new Map(),sp=n=>{if(!W.has(n))W.set(n,spread(n));return W.get(n)};let best=null;
   const go=(at,rest,h,o)=>{if(best&&h>=best.h)return;if(!rest.length){const e=sp(at).D.get(z);if(e!==undefined&&(!best||h+e<best.h))best={h:h+e,o:[...o,z]};return}
     for(const n of rest){const e=sp(at).D.get(n);if(e!==undefined)go(n,rest.filter(x=>x!==n),h+e,[...o,n])}};go(a,stops,0,[]);if(!best)return null;
   const R=[[a,0]];let at=a,km=0;for(const n of best.o){const l=[];for(let v=n;v!==at;v=sp(at).P.get(v))l.unshift(v);let u=at;for(const v of l){km+=g.get(u).get(v);R.push([v,km]);u=v}at=n}
-  const must=new Set([a,...best.o]),seen=new Map();for(const[n,k]of R){if(n.endsWith('@'))continue;if(!must.has(n)&&(info[n].hid||info[n].hub))continue;if(LINK.some(l=>l.includes(n)&&!must.has(n)&&l.some(x=>x!==n&&must.has(x))))continue;if(!seen.has(n)||n===z&&k>0)seen.set(n,k)}
+  const must=new Set([a,...best.o]),seen=new Map();for(const[n,k]of R){if(n.endsWith('@'))continue;if(!must.has(n)&&(info[n].hid||info[n].hub))continue;if(LINK.some(l=>l.includes(n)&&!must.has(n)&&l.some(x=>x!==n&&must.has(x))))continue;if(n===z&&k<km-.001)continue;if(!seen.has(n))seen.set(n,k)}
   return{h:best.h,km,pts:[...seen],o:best.o}}
 // 'o' = leaving Jakarta, 'i' = coming in, '' = this leg does not pass Cikampek from or to one of the measured places
 function jdir(a,t){const far=n=>[0,1,8,10,13].some(c=>isnum(tpos(n,c))&&tpos(n,c)>tpos(RA57,c)+3);return JK[a]&&far(t)?'o':JK[t]&&far(a)?'i':''}
 function jput(a,t){const d=jdir(a,t),v=d&&S.jkt[d];if(!v)return;const h=d==='o'?a:t,k=(JK[h][v]||[0,0])[d==='o'?0:1];if(!k)return;
   const ref=d==='o'?RA57:RA62;for(let c=0;c<15;c++){if(c>3&&c<7)continue;const p=tpos(h,c),q=tpos(ref,c);if(isnum(p)&&isnum(q))put(TR,'LMNOPQRSTUVWXYZ'[c]+TROW[h],p-Math.sign(q-p)*(k+.37))}} // .37: positions within a corridor must stay unique
+// write a road of through() into a spare corridor (its own places and km only) and make this leg use it
+function lay(d,w,sh){const c=w.c,C=CL[c],M=MC(c),on=new Map(w.pts),ends=[w.pts[0][0],w.pts[w.pts.length-1][0]],L=w.pts[w.pts.length-1][1];
+  for(const n in TROW){if(on.has(n))continue;if(isnum(tpos(n,c)))put(TR,C+TROW[n],null)}
+  const info=roads().info;w.pts.forEach(([n],i)=>{const q=w.pts[i-1];if(q&&info[q[0]].non&&!info[n].non&&!/^Rest|^Kapal/.test(n))put(TR,'C'+TROW[n],Engine.base(TR,'C'+TROW[n])+', jalan non-tol')}); // the drive up to this toll gate is by ordinary road
+  let last=-1e9;for(const[n,k]of w.pts){const cg=+Engine.base(TR,'CG'+TROW[n])||0;let x=k; // the workbook adds the side road (CG) to the start and the destination, and twice to a stopover
+    if(cg&&n===ends[0])x=Math.min(cg,(w.pts[1]?.[1]??L)-.5);else if(cg&&n===ends[1])x=Math.max(last+.5,k-cg);else if(cg&&w.stops.includes(n)&&!w.keep.includes(n))put(TR,'CG'+TROW[n],(Engine.get(TR,'CG'+TROW[n])||0)-cg);
+    x=Math.max(x,last+.01);last=x;put(TR,C+TROW[n],x);put(TR,M+TROW[n],1)}
+  put('Daftar','D'+(2+c),0);put(d==='P'?sh:PUL[sh],'C4',Engine.base('Daftar','A'+(2+c)))}
+/* A leg that no corridor has, a stopover that is off the route or needs a detour: plan it over the joined road map when that is possible, and quicker.
+   Stopovers are taken in the quickest order, so Tasikmalaya - Purwokerto - Bintaro may first go east and then home by toll road. */
+function joined(p){if(S.rute)return p;const pp=S.jenis==='pp',ke=S.ke&&TROW[S.ke]&&S.ke!==S.asal?S.ke:S.asal,sg=S.singgah.map(g=>({...g})),net={},picked=d=>(p.way||[]).some(w=>w.d===d&&S.singgah[w.i].w);
+  for(const g of sg)if(g.xy){const used=[S.asal,S.tujuan,ke,...sg.filter(x=>x!==g).map(x=>x.t)],l=nearest(g.xy).filter(x=>!used.includes(x[0])&&isle(...GEO[x[0]])===isle(...g.xy));if(!l.length||l[0][1]>100)return p;g.t=l[0][0]}
+  let any=false;for(const d of pp?['P','B']:['P']){const L=!p.none&&p[d],mine=S.singgah.map((g,i)=>i).filter(i=>(S.singgah[i].arah==='B')===(d==='B')),lost=(p.off||[]).some(i=>mine.includes(i)),bad=!L||!L.ok,a=d==='P'?S.asal:S.tujuan,z=d==='P'?S.tujuan:ke;
+    if(!TROW[a]||!TROW[z]||a===z)continue;if(!bad&&!lost&&(!mine.length||picked(d)))continue;
+    const st=mine.map(i=>sg[i].t);if(st.some(t=>t===a||t===z||!TROW[t]))continue;const w=through(a,st,z);if(!w||w.pts.length<2||w.pts.length>88)continue;const extra=mine.reduce((x,i)=>x+(sg[i].xy?2*ttkm(sg[i])/S.non:0),0);
+    if(!bad&&!lost&&w.h+extra>L.nyetir*24*.93)continue;w.stops=st;w.keep=[];net[d]=w;any=true}
+  if(!any)return p;
+  const oth=d=>net[d]||p.none||p.sh!==RT?0:Engine.get(TR,d==='P'?'BD4':'BG4'),busy=[oth('P'),oth('B')],free=[7,6,8,5].filter(c=>!busy.includes(c));let k=0;for(const d of['P','B'])if(net[d])net[d].c=free[k++]-1;
+  net.west=[S.asal,S.tujuan,ke].filter(n=>(+Engine.base(TR,'CF'+TROW[n])||0)>1).length>0;
+  const A=sg.map((g,i)=>{const d=g.arah==='B'?'B':'P';return net[d]?g:(p.off||[]).includes(i)?null:(p.sgx||S.singgah)[i]});A.net=net;const q=calc(A);if(!q.P.ok||net.B&&!(q.B&&q.B.ok))return S.singgah.length||!p.none?(run.again=calc((p.sgx||S.singgah.map((g,i)=>(p.off||[]).includes(i)?null:g))),Object.assign(run.again,{off:p.off,way:p.way})):p;
+  q.off=(p.off||[]).filter(i=>!net[S.singgah[i].arah==='B'?'B':'P']);q.way=(p.way||[]).filter(w=>!net[w.d]);return q}
 function calcOff(SG,off){const p=calc(SG);p.off=off;return p}
 function calc(SG){
   for(const[s,a]of TOUCH)Engine.set(s,a,Engine.base(s,a));TOUCH=[];Engine.clear();
-  const rs=regions(),sh=rs.includes(S.reg)?S.reg:rs[0];
+  const rs=regions(),sh=SG.net?RT:rs.includes(S.reg)?S.reg:rs[0];
   if(!sh)return{none:true,rs};
   const f=x=>x/100;
   if(S.rute&&![...Array(15)].some((_,i)=>Engine.base('Daftar','A'+(2+i))===S.rute))S.rute=''; // a route name saved by an older version
   put(sh,'C4',S.rute||Engine.base(sh,'C4'));put(sh,'C5',S.asal);put(sh,'C6',S.tujuan);put(sh,'C7',S.jenis==='pp'?'Pergi & pulang':'Pergi saja');
-  const ke=S.ke&&SETS[sh].has(S.ke)&&S.ke!==S.asal?S.ke:'';put(sh,'C8',ke);
+  const ke=S.ke&&(SG.net||SETS[sh].has(S.ke))&&S.ke!==S.asal?S.ke:'';put(sh,'C8',ke);
   const jl={P:[S.asal,S.tujuan],B:[S.tujuan,ke||S.asal]};for(const x of typedAll())put(TR,'CG'+TROW[x.t],(Engine.base(TR,'CG'+TROW[x.t])||0)+ttkm(x));
   for(const g of SG)if(g&&g.xy)put(TR,'CG'+TROW[g.t],(Engine.base(TR,'CG'+TROW[g.t])||0)+ttkm(g)); // CG = km between the exit of the corridor and the place itself
   if(SG.some(g=>g&&g.xy&&g.t===PJG))for(const c of CC)if(isnum(tpos(PJG,c)))put(TR,MC(c)+TROW[PJG],mask(PJG,c)|mask(S.asal,c)|mask(S.tujuan,c)|mask(ke,c));
   for(const g of SG)if(g&&g.bi)bypass(g,g.arah==='B'?'B':'P',ke);
+  if(SG.net){for(const d of['P','B'])if(SG.net[d])lay(d,SG.net[d],sh);for(const n of[S.asal,S.tujuan,ke])if(n&&SG.net.west)put(TR,'CF'+TROW[n],0)} // CF: the workbook leaves trips within the Merak corridor to another sheet
   jput(...jl.P);if(S.jenis==='pp')jput(...jl.B);const jv=d=>{const x=jdir(...jl[d]),v=x&&S.jkt[x];return v&&JK[jl[d][x==='o'?0:1]][v]?v:''};
   put(sh,'C9',S.mobil);if(S.mobil===CUSTOM){put('Mobil','B'+CR,S.kwh);put('Mobil','C'+CR,S.dc);put('Mobil','D'+CR,S.kons);put('Mobil','E'+CR,S.berat)}
   put(sh,'C14',S.beban);put(sh,'C15',day(S.jp));put(sh,'C16',f(S.sp));put(sh,'C17',day(S.jb));
@@ -1931,7 +1957,7 @@ function calc(SG){
     const c=d==='P'?'K':'N',K=a=>G(sh,c+a),ok=!String(K(4)).startsWith('⚠')&&rows.length>0;
     return{ok,cek:K(4),rows,km:K(5),nyetir:K(6),charge:K(7),henti:K(8),total:K(9),tiba:K(10),hari:K(11),n:K(12),rp:K(14),min:K(15),soc:K(16),status:K(sh===RT?17:20),tol:K(25)+jtol(d),jd:jdir(...jl[d]),jv:jv(d),rute:G(q,'E4')}};
   const P=read('P'),B=S.jenis==='pp'?read('B'):null;
-  return{sh,rs,ke:ke||S.asal,P,B,G}}
+  return{sh,rs,ke:ke||S.asal,P,B,G,net:SG.net||null}}
 /* --- workbook wording -> web wording --- */
 const say=t=>String(t??'').replace(/pilih C18 = Manual \((?:isi SOC di )?C19, mis\. 100%\)/g,'atur "Baterai saat pulang" ke 100%').replace(/lihat kolom Status(?: di tabel rencana stop)?/g,'lihat titik bertanda ⚠ di rencana').replace(/ \(untuk arah pulang pilih Rute = Auto.*?\)/g,'').replace(/ \(Tujuan = titik itu dulu.*?\)/g,'').replace(/ \(isi \$BV\$26.*?\)/g,'').replace(/\. Pilih Auto di C4.*$/,'').replace(/Lihat tabel C/,'Lihat perbandingan').replace(/Excel/g,'planner');
 const clean=t=>{t=String(t??'').replace(/RM Padang: lihat ikon 🍛; tenant lain belum ada data\.?|Nama tenant belum ada data\.?/gu,'').trim();return t==='–'?'':t};
@@ -2004,12 +2030,14 @@ function jakarta(L){const e=$('jkt'),d=L&&L.ok&&L.jd;e.hidden=!d;if(!d)return;co
   <p class="dimp">"Cek kondisi sekarang" membuka Google Maps dengan waktu tempuh dan macet saat itu. ${jfrom?`Untuk dipakai di jalan, sebelum ${d==='o'?'masuk JORR':'KM 48 (MBZ) atau exit Cibitung'}. Google Maps langsung ke ${d==='o'?'KM 57':esc(h)}, tanpa stop charging dari rencana. `:''}${cur==='mbz'?`Lewat MBZ tidak bisa mampir ke rest area ${d==='o'?'KM 19A dan 39A':'KM 42B, 19B, dan 6B'}, jadi tidak dipakai di rencana. Pastikan rute di Google Maps menyebut Jalan Layang MBZ, karena Maps bisa memilih jalur bawah.`:cur==='jr2'||cur==='ds'?`Lewat Cibitung tidak melewati rest area ${d==='o'?'KM 19A':'KM 19B dan 6B'}, jadi tidak dipakai di rencana.`:d==='i'?'Putuskan sebelum KM 48, karena dari MBZ tidak bisa belok ke Cibitung.':''}</p>`;
   e.querySelectorAll('[data-jf]').forEach(b=>b.onclick=()=>{jfrom=b.dataset.jf;try{localStorage.setItem('ev-cek',jfrom)}catch(x){}jakarta(L)});
   e.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{S.jkt[d]=b.dataset.j;const k=leg;go();if(plan.B||k==='P'){leg=k;render()}})}
+// the towns that tell a joined road from the usual one
+const via=w=>{const l=w.pts.slice(1,-1).map(x=>x[0]).filter(n=>/pusat kota|jalur selatan|\(exit/.test(n)&&!/^(Rest|SPKLU|Cirebon|Karawang|Kertajati)/.test(n)||w.stops.includes(n)).map(n=>n.replace(/ \(.*/,''));const u=[...new Set(l)];return(u.length>4?[0,1,2,3].map(i=>u[Math.round(i*(u.length-1)/3)]):u).join(', ')||'beberapa jalur'};
 function compare(R){const T=R.sh===RT,d='Detail '+R.sh,G=a=>Engine.get(d,a),c=T?['B','E','F','G','H','I','J']:['H','K','L','M','N','O','P'],A=T?5:24,B=T?21:40,C=T?26:45,ro=[];
   for(let i=0;i<15;i++){const k=G(c[1]+(A+i));if(isnum(k))ro.push({n:G(c[0]+(A+i)),km:k,s:G(c[3]+(A+i)),t:G(c[5]+(A+i)),nt:G(c[6]+(A+i)),i})}
-  for(const r of ro)r.s0=T?south(r.i,S.asal,S.tujuan):'';for(let i=ro.length-1;i>0;i--)if(ro[i].s0){const j=ro.findIndex((x,k)=>k<i&&x.s0===ro[i].s0&&Math.abs(x.km-ro[i].km)<1);if(j>=0)ro.splice(/dipakai/.test(ro[i].nt)?j:i,1)}
+  const nt=R.net&&R.net.P;for(const r of ro)r.s0=nt&&r.i===nt.c?'Jalur gabungan lewat '+via(nt):T?south(r.i,S.asal,S.tujuan):'';for(let i=ro.length-1;i>0;i--)if(ro[i].s0){const j=ro.findIndex((x,k)=>k<i&&x.s0===ro[i].s0&&Math.abs(x.km-ro[i].km)<1);if(j>=0)ro.splice(/dipakai/.test(ro[i].nt)?j:i,1)}
   const bar=(a,b,t,mx,on,data)=>`<button class="b${on?' on':''}" ${data||'disabled style="cursor:default"'}><span><span>${a}</span><span>${dur(t)}</span></span><small>${b}</small><i style="width:${Math.max(4,t/mx*100)}%"></i></button>`;
   const mx=Math.max(...ro.map(r=>r.t)),used=r=>/dipakai/.test(r.nt);
-  let h=`<div><h3>Rute</h3>${ro.map(r=>bar(esc(r.s0||String(r.n).replace(/ \/ (Jalur selatan|JLS):.*/,'').replace(/^R\d+ · /,'').replace(/ → .*?\((?=[^()]*\)$)/,' (')),`${Math.round(r.km)} km, sekitar ${r.s} charge${/tidak lewat/.test(r.nt)?', tidak lewat semua tempat singgah':''}`,r.t,mx,used(r),`data-rt="${r.i}"`)).join('')}${S.rute?'<button class="quiet" id="auto">Pilih rute tercepat otomatis</button>':''}</div>`;
+  let h=`<div><h3>Rute</h3>${ro.map(r=>bar(esc(r.s0||String(r.n).replace(/ \/ (Jalur selatan|JLS):.*/,'').replace(/^R\d+ · /,'').replace(/ → .*?\((?=[^()]*\)$)/,' (')),`${Math.round(r.km)} km, sekitar ${r.s} charge${/tidak lewat/.test(r.nt)?', tidak lewat semua tempat singgah':''}`,r.t,mx,used(r),nt&&r.i===nt.c?'':`data-rt="${r.i}"`)).join('')}${S.rute?'<button class="quiet" id="auto">Pilih rute tercepat otomatis</button>':''}</div>`;
   const e=T?['E','F','G','H']:['K','L','M','N'],bs=[0,1,2,3].map(i=>({n:G(c[0]+(B+i)),p:G(e[0]+(B+i)),s:G(e[1]+(B+i)),t:G(e[3]+(B+i))})).filter(x=>isnum(x.t)),bm=Math.max(...bs.map(x=>x.t));
   h+=`<div><h3>Isi sampai berapa persen</h3>${bs.map(x=>bar(`${esc(String(x.n).replace(' (default)',''))}, ${pct(x.p)}`,`sekitar ${x.s} charge`,x.t,bm,Math.round(x.p*100)===S.target,`data-tg="${Math.round(x.p*100)}"`)).join('')}</div>`;
   const f=T?['E','G','J']:['K','M','P'],cs=[0,1,2,3].map(i=>({v:G(f[0]+(C+i)),e:G(f[1]+(C+i)),t:G(f[2]+(C+i))})).filter(x=>isnum(x.t)),cm=Math.max(...cs.map(x=>x.t));
