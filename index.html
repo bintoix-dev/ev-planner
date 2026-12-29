@@ -145,6 +145,7 @@ dialog::backdrop{background:#000000a6}
 .wo{align-items:start}.jo{background:var(--field);border:1.5px solid var(--line);border-radius:10px;overflow:hidden}.jo .jb{display:block;width:100%;background:none;border:0;border-radius:0;color:inherit}.jo.on{background:var(--go);border-color:var(--go);color:var(--goink)}
 .jd summary{padding:10px 14px;min-height:44px;font-weight:600;font-size:15px;cursor:pointer;border-top:1px solid var(--line)}.jo.on .jd summary{border-color:#0003}.jd>div{padding:0 14px 12px}.jd small{display:block;color:var(--dim);font-size:14px;margin-top:4px}.jd .jn,.jd small.jn{color:var(--bad)}.jd .ji{display:inline}.jo.on .jd small,.jo.on .jd .jn{color:inherit}
 .jd .o2,.jd[open] .o1{display:none}.jd[open] .o2{display:inline}
+.wy>summary{cursor:pointer;padding:4px 0 8px}.wy>summary h3{display:inline;margin:0}.wy>summary small{display:block;font-weight:400;color:var(--dim);font-size:15px;margin-top:2px}.wy>summary .jn{color:var(--bad)}
 </style></head><body>
 <header class="top"><div class="w">
   <div class="bar"><div class="ttl"><h1>EV Road Trip Planner</h1><p>Engineered by&nbsp;IB&nbsp;™</p></div><button id="share">Bagikan</button><button id="reset">Reset</button></div>
@@ -166,7 +167,7 @@ dialog::backdrop{background:#000000a6}
   <div id="say"></div>
   <svg id="chart" role="img" aria-label="Grafik sisa baterai sepanjang perjalanan"></svg>
 
-  <div id="hemat" class="wy" hidden></div>
+  <details id="hemat" class="wy" hidden></details>
 
   <details id="jkt" hidden></details>
 
@@ -2284,8 +2285,8 @@ function hrun(){const on=['P','B'].filter(d=>(d==='P'||plan.B)&&hem(d)),base={},
 const HWAY=2/24,hname=(q,L)=>{const t=S.singgah.length||q.net?[...new Set(L.rows.filter(x=>(pass(x)||/(KELUAR|MASUK) TOL/.test(x.tol||'')&&/\(exit/.test(x.nama)&&!x.first)&&!x.sing).map(x=>pass(x)&&!/\(exit/.test(x.nama)?/^(Yogyakarta|Solo|Magelang|Semarang|Banjar) \(/.test(x.nama)?x.nama.replace(/ \(.*/,''):nm(x):/\(exit/.test(x.nama)?x.nama.replace(/^.*\((exit [^,)]*).*$/,'$1'):nm(x)))].join(', '):road(L),e=', '+nm(L.rows[L.rows.length-1]),v=t.endsWith(e)?t.slice(0,-e.length):t;return q.net&&jinfo(L)[2].some(s=>/Cemoro Sewu/.test(s))?(x=>v.includes('Tawangmangu')?v.replace('Tawangmangu',x?'Tawangmangu, Cemoro Sewu':'Cemoro Sewu, Tawangmangu'):[v,'Cemoro Sewu'].filter(Boolean).join(', '))(L.rows.findIndex(y=>/^Tawangmangu/.test(y.nama))<L.rows.findIndex(y=>/^Telaga Sarangan/.test(y.nama))):v};
 const hset=()=>JSON.stringify({...diff(),hemat:0,sis:0});
 /* One road to choose from: in short on the card, everything else under "Detail" (asked for, 29 Dec 2026). A danger stays visible on the closed card. */
-const JOPEN=new Set();
-function rcard(at,on,n,via,o,more,text,id){const D=o.info?o.info[2]:[],w=D.some(s=>!/Ngerong/.test(s))?'Ada bahaya, buka detail':D.length?'Ada pintasan yang harus dihindari':'';
+const JOPEN=new Set(),dmark=o=>{const D=o.info?o.info[2]:[];return D.some(s=>!/Ngerong/.test(s))?'Ada bahaya, buka detail':D.length?'Ada pintasan yang harus dihindari':''};
+function rcard(at,on,n,via,o,more,text,id){const w=dmark(o);
   return`<div class="jo${on?' on':''}"><button class="jb" ${at} aria-pressed="${on}"><b>${n}</b>${via?`<small>Lewat ${esc(via)}</small>`:''}<span class="jc">Tiba ${hm(o.tiba)}${o.hari>1?' hari '+o.hari:''}, total ${dur(o.total).trim()}</span><small>${Math.round(o.km)} km, ${rp(o.rp)}</small>${w?`<small class="jn"><b class="ji">⚠ ${w}</b></small>`:''}</button><details class="jd" data-jd="${esc(id)}"${JOPEN.has(id)?' open':''}><summary><span class="o1">Buka detail</span><span class="o2">Tutup detail</span></summary><div>${more}<small>${o.n}× charging, charging dan tol ${rp(o.rp)}</small>${text||''}</div></details></div>`}
 document.addEventListener('toggle',e=>{const k=e.target.dataset?.jd;if(k!==undefined)JOPEN[e.target.open?'add':'delete'](k)},true);
 function hemat(L){let e=$('hemat');clearTimeout(hemat.h);const d=L&&plan.B===L?'B':'P';if(!L||!L.ok||S.rute||plan.sh!==RT&&!plan.net){e.hidden=true;return}
@@ -2295,12 +2296,13 @@ function hemat(L){let e=$('hemat');clearTimeout(hemat.h);const d=L&&plan.B===L?'
   const low=Math.min(b.rp-HMIN,...A.map(x=>x.rp)),row=(k,n,o,x)=>rcard(`data-hm="${k}"`,cur===k,n,only(o),o,`<small>${x}</small>`,jtext(o,[b,...A]),'h'+d+(o.towns||k)),
     only=o=>{const T=x=>String(x.towns||'').split(', ').filter(Boolean),t=T(o),u=t.filter(n=>[b,...A].every(y=>y===o||!T(y).includes(n)));return(u.length?u:t).slice(0,2).join(', ').replace('Ngawi (dari barat) / Madiun (dari timur)','Ngawi/Madiun')}; // the places only this road has
   const one=A.length===1&&!A[0].x,x=A[0],t=x.total-b.total,st=S.singgah.filter(g=>(g.arah==='B')===(d==='B')).map(g=>g.n||g.t.replace(/ [(⭐].*/,'')).join(', ');
-  e.innerHTML=(one?`<h3>${on?'Memakai jalur lebih murah':'Ada jalur lebih murah'}: hemat ${rp(b.rp-x.rp)}, ${t>1/1440?`lebih lama ${dur(t)}`:'waktunya sama atau lebih cepat'}</h3>`:`<h3>Ada ${A.length+1} pilihan jalur${st?' dengan singgah di '+esc(st):''}</h3>`)
+  const u=cur<0?b:A[cur],uw=dmark(u),inuse=`<small>Dipakai: ${esc(cur<0?'jalur utama':one?'lebih murah':'jalur lain')}${only(u)?', lewat '+esc(only(u)):''}. Ketuk untuk melihat pilihan</small>${uw?`<small class="jn"><b>⚠ ${uw.replace(', buka detail',' di jalur ini')}</b></small>`:''}`;
+  e.innerHTML='<summary>'+(one?`<h3>${on?'Memakai jalur lebih murah':'Ada jalur lebih murah'}: hemat ${rp(b.rp-x.rp)}, ${t>1/1440?`lebih lama ${dur(t)}`:'waktunya sama atau lebih cepat'}</h3>`:`<h3>Ada ${A.length+1} pilihan jalur${st?' dengan singgah di '+esc(st):''}</h3>`)+inuse+'</summary>'
     +`<div class="wo">${row(-1,one?'Jalur utama':A.some(x=>x.total<b.total-1/1440)?'Jalur utama (disarankan)':'Jalur utama (tercepat)',b,one||!b.towns?'Pilihan otomatis':'Lewat '+esc(b.towns).replace('Ngawi (dari barat) / Madiun (dari timur)','Ngawi/Madiun'))}${A.map((x,i)=>row(i,one?'Lebih murah':[x.rp===low?'Paling murah':'Jalur lain',df(x)].filter(Boolean).join(': '),x,esc(x.towns?'Lewat '+x.towns:'Lebih banyak jalan biasa'))).join('')}</div><p class="dimp">Perkiraan tanpa macet. Jalan biasa bisa lebih lama saat ramai, jadi cek waktunya di Google Maps. Kondisi jalan ditulis hanya kalau ada catatannya.</p>`;
   e.querySelectorAll('[data-hm]').forEach(y=>y.onclick=()=>{const k=leg,q=A[+y.dataset.hm];S.hemat={...S.hemat,[d]:q?{k:hkey(d),l:q.l,...(q.x?{x:q.x}:{})}:null};go();if(plan.B||k==='P'){leg=k;render()}})}
 let jfrom='';try{jfrom=localStorage.getItem('ev-cek')==='gps'?'gps':''}catch(e){} // live check starts at the reference point or at the phone
 function wayBox(w){const B=w.d==='B',A=esc(w.n),Z=esc(ttl(w.end)),c=(k,b,t)=>{const o=w.opt[k];return o?rcard(`data-w2="${k}" data-i="${w.i}"`,w.cur===k,b+(w.best===k&&Object.keys(w.opt).length>1?' (disarankan)':''),'',o,`<small>${t}</small>`,'','w'+w.d+w.n+k):''};
-  return`<div class="wy"><h3>${B?`${Z} ke ${A} lewat mana?`:`Setelah ${A}, lewat mana ke ${Z}?`}</h3><div class="wo">${c('biasa','Jalan biasa',!w.r?'':`±${w.r.km} km, tidak ${B?'masuk tol dulu':'masuk tol lagi'}${w.r.ok?'':'. Jaraknya perkiraan'}`)}${c('selatan','Jalan selatan',w.sel||'Tasikmalaya')}${c('tol',B?'Lewat tol':w.from?'Balik ke tol':'Tetap lewat tol',w.from?`${B?'Keluar':'Kembali'} lewat ${esc(w.from)}`:'Jalur utama rencana')}</div></div>`}
+  const K='wb'+w.d+w.n;return`<details class="wy" data-jd="${esc(K)}"${JOPEN.has(K)?' open':''}><summary><h3>${B?`${Z} ke ${A} lewat mana?`:`Setelah ${A}, lewat mana ke ${Z}?`}</h3><small>Dipakai: ${{biasa:'jalan biasa',selatan:'jalan selatan',tol:'lewat tol'}[w.cur]||''}. Ketuk untuk melihat pilihan</small>${dmark(w.opt[w.cur]||{})?`<small class="jn"><b>⚠ ${dmark(w.opt[w.cur]).replace(', buka detail',' di jalur ini')}</b></small>`:''}</summary><div class="wo">${c('biasa','Jalan biasa',!w.r?'':`±${w.r.km} km, tidak ${B?'masuk tol dulu':'masuk tol lagi'}${w.r.ok?'':'. Jaraknya perkiraan'}`)}${c('selatan','Jalan selatan',w.sel||'Tasikmalaya')}${c('tol',B?'Lewat tol':w.from?'Balik ke tol':'Tetap lewat tol',w.from?`${B?'Keluar':'Kembali'} lewat ${esc(w.from)}`:'Jalur utama rencana')}</div></details>`}
 function jakarta(L){const e=$('jkt'),d=L&&L.ok&&L.jd;e.hidden=!d;if(!d)return;const h=L.rows[d==='o'?0:L.rows.length-1].nama,cur=JK[h][S.jkt[d]]?S.jkt[d]:'',k=d==='o'?0:1,x=typed(h),hp=x?x.q||x.xy.join():gp(h);
   const url=v=>'https://www.google.com/maps/dir/?api=1'+(jfrom?'':'&origin='+encodeURIComponent(d==='o'?hp:RAX[RA62].join()))+'&destination='+encodeURIComponent(d==='o'?RAX[RA57].join():hp)+(v?'&waypoints='+encodeURIComponent(JV[v][d]):'')+'&travelmode=driving';
   const df=v=>{const m=JK[h][v],b=JK[h].mbz,km=m[k],t=m[2+k]-b[2+k],x=t+km*450,rb=n=>`${n<0?'−':'+'}${rp(Math.abs(n))}`; // Rp450 of electricity per km
@@ -2557,7 +2559,7 @@ $('legP').onclick=()=>{leg='P';render()};$('legB').onclick=()=>{if(plan.B){leg='
 $('all').onclick=()=>{all=!all;render()};
 $('trip').onclick=e=>{const b=e.target.closest('button.st');if(b)stopSheet((leg==='B'?plan.B:plan.P).rows[+b.dataset.i])};
 {let o={};try{o=JSON.parse(localStorage.getItem('ev-buka')||'{}')||{}}catch(e){}   // remember which sections are open
-for(const id of['dSet','dBaterai','dCepat','dMobil','dBanding','jkt']){const d=$(id);d.open=!!o[id];d.addEventListener('toggle',()=>{o[id]=d.open;try{localStorage.setItem('ev-buka',JSON.stringify(o))}catch(e){}})}}
+for(const id of['dSet','dBaterai','dCepat','dMobil','dBanding','jkt','hemat']){const d=$(id);d.open=!!o[id];d.addEventListener('toggle',()=>{o[id]=d.open;try{localStorage.setItem('ev-buka',JSON.stringify(o))}catch(e){}})}}
 $('cmp').onclick=e=>{const b=e.target.closest('.b');if(!b)return;const d=b.dataset;if(d.rt!==undefined)S.rute=Engine.get('Daftar','A'+(2+ +d.rt));else if(d.tg)S.target=+d.tg;else if(d.sp)S.tol=+d.sp;else return;go();toast('Rencana dihitung ulang')};
 // a message with a way back
 function undoable(t,f){$('toast').hidden=false;$('toast').innerHTML=`${esc(t)} <button class="quiet" id="undo" style="color:inherit;border-color:currentColor;margin-left:8px">Batalkan</button>`;clearTimeout(toast.h);toast.h=setTimeout(()=>$('toast').hidden=true,7000);$('undo').onclick=()=>{$('toast').hidden=true;f()}}
