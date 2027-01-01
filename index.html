@@ -149,6 +149,23 @@ dialog::backdrop{background:#000000a6}
 :root{--good:light-dark(#1b6b3a,#8fdcab)}.jb small.jk,.jd small.jk,.wy>summary small.jk{color:var(--good)}.jb small.jk,.jb small.jk b{font-weight:400}.jb small.jk b{font-weight:700}.jb[aria-pressed=true] small.jk,.jo.on .jd small.jk{color:inherit}
 #ask{margin:auto;width:min(460px,calc(100vw - 32px));border-radius:18px}.ask{padding:22px;overflow-y:auto;max-height:88dvh}.ask h2{font-size:24px}.ask p{margin:8px 0 22px;color:var(--dim);overflow-wrap:anywhere}.yn{display:flex;gap:24px}.yn button{flex:1;min-height:68px;border-radius:14px;font-size:22px;font-weight:700;border:2px solid var(--line);background:none}.yn #askn{background:var(--go);color:var(--goink);border-color:transparent}.yn #asky{color:var(--bad);border-color:var(--bad)}
 .dv button{margin-top:8px;display:block}
+/* driving view: one screen, letters grow with the screen height */
+#rsv{grid-column:auto}
+body.drive{overflow:hidden;background:var(--sign)}body.drive>*:not(#drive):not(#toast):not(#ask){display:none!important}
+#drive:not([hidden]){--u:min(1dvh,1.9vw);position:fixed;inset:0;background:var(--sign);color:#fff;display:flex;flex-direction:column;gap:calc(var(--u)*1.2);padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));overflow:hidden}
+.dtp{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}.dtp b{flex:1;font-size:clamp(18px,calc(var(--u)*3.6),30px);line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dtp button{flex:none;background:none;border:1.5px solid #ffffff80;color:#fff;border-radius:8px;min-height:44px;padding:4px 14px;font-weight:600}
+.dg{flex:1;min-height:0;display:flex;flex-direction:column}.dg ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;flex:3;min-height:0}.dg .de{flex:2;border-top:3px solid #fff}
+.dg li{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;border-top:1px solid #ffffff4d}.dg li:first-child{border-top:0}.dg ol:first-child li:first-child{flex:1.25}
+.dg p{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.dg p>:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dg .dk{flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.dg b{font-size:clamp(19px,calc(var(--u)*3.8),44px);line-height:1.15;font-weight:800}.dg b.dk{font-size:clamp(25px,calc(var(--u)*5.6),68px);line-height:1}.dk i{font-style:normal;font-size:.55em}
+.dg ol:first-child li:first-child b.dk{font-size:clamp(28px,calc(var(--u)*7),84px)}
+.dg small{font-size:clamp(15px,calc(var(--u)*2.7),32px);line-height:1.25}
+.dc{background:var(--go);color:var(--goink);border-radius:5px;padding:0 7px;font-weight:700}
+.dm{flex:1;display:grid;place-items:center;text-align:center;font-size:clamp(22px,calc(var(--u)*5),48px);font-weight:700;line-height:1.2}#drive>.act{align-self:center;flex:none}
+.df{flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;font-size:14px;line-height:1.3}.df.old span:first-child{color:var(--go);font-weight:700}
+@media(min-aspect-ratio:13/10){#drive:not([hidden]){--u:min(1.9dvh,1vw)}.dg{flex-direction:row;gap:22px}.dg ol:first-child{flex:1.1}.dg .de{flex:1;border-top:0;border-left:3px solid #fff;padding-left:20px}}
 </style></head><body>
 <header class="top"><div class="w">
   <div class="bar"><div class="ttl"><h1>EV Road Trip Planner</h1><p>Engineered by&nbsp;IB&nbsp;™</p></div><button id="share">Bagikan</button><button id="reset">Reset</button></div>
@@ -160,7 +177,7 @@ dialog::backdrop{background:#000000a6}
     <div class="brow"><small>Singgah</small><div id="hs"></div></div>
     <div class="brow"><label for="jpt"><small>Berangkat</small></label><input id="jpt" type="time" aria-label="Jam berangkat"></div></div>
   <div class="dep"><button id="gps"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span id="gpst">Dari lokasi saya</span></button><button id="now">Berangkat sekarang</button></div>
-  <div class="dep"><button id="rsv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg><span id="svn">Simpan rute ini</span></button></div>
+  <div class="dep"><button id="jal"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l8 19-8-4.5L4 21z"/></svg><span>Tampilan perjalanan</span></button><button id="rsv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg><span id="svn">Simpan rute ini</span></button></div>
   <p id="gpsn" role="status" hidden></p>
   <div class="chips" id="regions"></div>
 </div></header>
@@ -196,6 +213,7 @@ dialog::backdrop{background:#000000a6}
 <p>Tarif tol: golongan I tahun 2026, belum termasuk diskon dan tiket kapal. Daftar SPKLU kota: spklu.web.id (Des 2026) dan catatan pribadi.</p><p id="ver"></p></div></footer>
 <dialog id="ask" aria-labelledby="askq" aria-describedby="askt"><div class="ask"><h2 id="askq"></h2><p id="askt"></p><div class="yn"><button id="asky">Ya</button><button id="askn">Tidak</button></div></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><div class="dl"><div class="dh"><h3 id="dt"></h3><button class="quiet" id="dx">Tutup</button></div><div class="db" id="db"></div></div></dialog>
+<div id="drive" hidden aria-live="off"></div>
 <div id="toast" role="status" hidden></div><div id="print"></div>
 <script>
 const VERSION="v210";
@@ -2274,7 +2292,7 @@ function render(){
   for(const w of R.way||[])if(w.d===(L===R.B?'B':'P')&&(w.o&&!w.opt.selatan||Object.keys(w.opt).length>1))sb.insertAdjacentHTML('afterbegin',wayBox(w));sb.querySelectorAll('[data-w2]').forEach(b=>b.onclick=()=>{const g=S.singgah[+b.dataset.i],k=leg;g.w=b.dataset.w2;go();if(plan.B||k==='P'){leg=k;render()}});
   for(const x of R.out||[])if(x.d===(R.B&&L===R.B?'B':'P'))sb.insertAdjacentHTML('beforeend',`<div class="ttn">${esc(x.s.n)} ${x.why==='x'?'tidak bisa disisipkan di rute ini':`terlalu jauh dari rute ini${x.why?` (memutar ±${x.why} km)`:''}`}, jadi tidak dihitung. <button class="quiet" data-ux="${S.sis.indexOf(x.s)}">Hapus</button></div>`);sb.querySelectorAll('[data-ux]').forEach(b=>b.onclick=()=>unslip(S.sis[+b.dataset.ux]));
   sb.insertAdjacentHTML('beforeend',detour());dvtap(sb);
-  hemat(L);if(ready)jakarta(L);singgah(R);cities();
+  hemat(L);if(ready)jakarta(L);singgah(R);cities();if(DR)drive();
   $('print').innerHTML='';const u=matchMedia('print');if(u.matches)printed()}
 /* "Jalur lebih murah": less toll road for a little more time (28 Dec 2026, example: Kulon Progo through Pejagan, Purwokerto and Kebumen).
    Worked out just after the plan is on screen; the plan itself stays the fastest one until the user picks the other. */
@@ -2713,7 +2731,7 @@ const place=(k,x,tt)=>{S[k]=x;const l=typedAll().filter(z=>z.t!==x&&(z.t===S.asa
 /* --- phone location: stays in memory, never saved, shared or sent anywhere --- */
 let POS=null,gpsFor='';
 const kmt=d=>d<10?d.toFixed(1).replace('.',',')+' km':Math.round(d)+' km';
-const gnote=(t,bad)=>{$('gpsn').textContent=t;$('gpsn').hidden=!t;$('gpsn').classList.toggle('bad',!!bad)};
+const gnote=(t,bad,html)=>{$('gpsn')[html?'innerHTML':'textContent']=t;$('gpsn').hidden=!t;$('gpsn').classList.toggle('bad',!!bad)};
 function locate(done,say){const embedded=self!==top,fail=e=>{done(null);say(
     e&&e.code===1&&(embedded||!isSecureContext||!/^https?:/.test(location.protocol))||!navigator.geolocation?'GPS tidak bisa dipakai di sini karena halaman dibuka sebagai file, pratinjau, atau alamat tanpa https. Buka lewat alamat hosting yang diawali https. Untuk sekarang, pilih kota asal secara manual.'
     :e&&e.code===1?'Izin lokasi belum diberikan. Buka pengaturan situs di browser, izinkan Lokasi, lalu coba lagi.'
@@ -2735,7 +2753,53 @@ function fromHere(p){
   if(!pick)pick=first;else if(pick!==first)extra+=` ${first[0]} lebih dekat (${kmt(first[1])}), tetapi belum punya jalur ke tujuan ini.`;
   gpsFor=pick[0];near='g';place('asal',pick[0]);
   gnote(`Asal dari GPS: ${pick[0]}, ${pick[1]<1?'kurang dari 1 km':'±'+kmt(pick[1])+' garis lurus'} dari posisi Anda.${pick[1]>5?' Jarak ke sana belum masuk hitungan.':''}${p[2]>3?` Sinyal GPS kurang akurat (±${kmt(p[2])}).`:''}${extra} Sesuaikan juga baterai dan jam berangkat di Setelan.`)}
-$('gps').onclick=()=>{const b=$('gps');b.disabled=true;$('gpst').textContent='Mencari posisi…';gnote('');locate(p=>{b.disabled=false;$('gpst').textContent='Dari lokasi saya';if(p)fromHere(p)},t=>gnote(t,true))};
+$('gps').onclick=()=>{const b=$('gps');b.disabled=true;$('gpst').textContent='Mencari posisi…';gnote('');locate(p=>{b.disabled=false;$('gpst').textContent='Dari lokasi saya';if(!p)return;
+  // on the way already: the plan (and its charging) stays, only the driving view opens; another start is one tap away
+  const L=curLeg(),w=L&&L.ok&&whereOn(L,p);if(w&&!w.off&&w.km>5){gnote('Anda sudah di jalur rencana ini, jadi asal tidak diubah. <button class="quiet" id="gnew">Ganti asal ke posisi saya</button>',false,true);$('gnew').onclick=()=>fromHere(POS);return driveOn()}
+  fromHere(p);if(!plan.none&&plan.P.ok)driveOn()},t=>gnote(t,true))};
+/* --- driving view: one screen, no scrolling, follows the GPS (asked for, 1 Jan 2027). Same form as in the Rest Area web.
+   The position is only kept in memory. localStorage ev-jalan = {t, k, leg}: the view was open, so that it comes back after a reload. --- */
+let DR=null;
+// where the phone is along this leg: {km, h: km from the road, off}. near = {km, min}: the last place and the minutes since, because a trip can use one road twice
+function whereOn(L,p,near){let b=null,a=null,first=true;const c=Math.cos(p[0]*Math.PI/180)*111.32;
+  for(const q of L.rows){if(q.ins)continue;const xy=q.tx?.xy||pxy(q);if(!xy)continue;if(a){const X=(xy[1]-a.xy[1])*c,Y=(xy[0]-a.xy[0])*110.57,x=(p[1]-a.xy[1])*c,y=(p[0]-a.xy[0])*110.57,l=X*X+Y*Y,t=l?Math.max(0,Math.min(1,(X*x+Y*y)/l)):0,h=Math.hypot(x-t*X,y-t*Y),km=a.km+t*(q.km-a.km),
+      w=h+(near?Math.min(25,.5*Math.max(0,near.km-km-2)+.5*Math.max(0,km-near.km-5-2.5*near.min)):0);
+      if(!b||w<b.w-.3)b={w,h,km,off:h>Math.max(15,.25*Math.sqrt(l)),out:first&&t===0?h:0};first=false}a={km:q.km,xy}}
+  return b}
+const kwMax=q=>q.ch&&q.kw>0?Math.round(q.kw):Math.max(0,...(String(q.daya||'').split(/ · |Rp/)[0].match(/\d{2,3}(?!\d)/g)||[]).map(Number).filter(x=>x<=400)),
+  dkm=k=>k<10?k.toFixed(1).replace('.',','):String(Math.round(k)),
+  dmin=h=>{const m=Math.max(0,Math.round(h*1440));return m<60?m+' mnt':Math.floor(m/60)+' j'+(m%60?' '+m%60+' mnt':'')},
+  dclock=(ms,at)=>{const d=new Date(ms),n=Math.round((new Date(d).setHours(0,0,0,0)-new Date(at).setHours(0,0,0,0))/864e5),p=x=>String(x).padStart(2,'0');return p(d.getHours())+'.'+p(d.getMinutes())+(n===1?' besok':n>1?` +${n} hari`:'')};
+// the places ahead: km and days (planned stops on the way included) from here
+function ahead(L){const now=DR.at;let w=whereOn(L,DR.p,DR.w&&{km:DR.w.km,min:(now-DR.w.at)/6e4});if(w?.off&&DR.w)w=whereOn(L,DR.p);if(!w)return null;if(w.off)return w;DR.w={km:w.km,at:now};const R=L.rows,end=R[R.length-1];let K=w.km,clock=null,st=null;
+  // standing at a planned stop: what is left of that stop counts too
+  for(const q of R){const xy=q.tx?.xy||pxy(q);if(!xy||q.first||q.last||!(q.ch||q.makan>0))continue;const near=dist(DR.p[0],DR.p[1],xy[0],xy[1])<.8&&Math.abs(q.km-K)<3;if(near){DR.stop[q.key]??=now;st=q}else if(DR.stop[q.key]&&K>q.km)DR.stop[q.key]=1}
+  if(st&&DR.stop[st.key]>1){K=st.km;clock=Math.min(st.pergi,st.tiba+(now-DR.stop[st.key])/864e5)}
+  if(clock===null){let i=0;while(i+1<R.length-1&&R[i+1].km<=K)i++;const a=R[i],b=R[i+1]||a,t=b.km>a.km?(K-a.km)/(b.km-a.km):0;clock=a.pergi+t*(b.tiba-a.pergi)}
+  const out=w.out>1?w.out*1.3:0,item=q=>({q,km:Math.max(0,q.km-K)+out,t:Math.max(0,q.tiba-clock)+out/S.non/24}),F=R.filter(q=>!q.first&&q.km>K+.3&&q!==st),ch=F.filter(q=>(/SPKLU/.test(q.jenis)||q.ins||q.ch)&&!q.last&&!q.sing),three=ch.slice(0,3),next=ch.find(q=>q.ch);
+  if(next&&!three.includes(next))three.splice(-1,1,next); // the next charging stop of the plan is always there
+  const xy=end.tx?.xy||pxy(end),sg=F.find(q=>q.sing&&!q.last);
+  return{...w,ch:three.map(item),sg:sg&&item(sg),end:item(end),st,done:L.km-K<.5||!!xy&&dist(DR.p[0],DR.p[1],xy[0],xy[1])<1&&L.km-K<5}}
+function drive(){if(!DR)return;const L=curLeg(),e=$('drive');if(!L||!L.ok){driveOff();return}const z=L.rows[L.rows.length-1],nm=q=>esc(lab(q).replace(/^(Rest Area|SPKLU) /,'').replace(/ \([^)]*\)$/,'')),now=Date.now();
+  const A=DR.p&&ahead(L),old=DR.p&&now-DR.at>6e4,pill=DR.err?`GPS terputus${DR.p?' sejak '+dclock(DR.at,now):''}`:!DR.p?'Mencari posisi GPS…':old?'GPS terputus sejak '+dclock(DR.at,now):'GPS aktif, '+dclock(DR.at,now);
+  const row=(x,t,s,c)=>`<li class="${c||''}"><p><b>${t}</b><b class="dk">${dkm(x.km)}<i> km</i></b></p><p><small>${s}</small><small class="dk"><strong>${dmin(x.t)}</strong> · tiba ${dclock(DR.at+x.t*864e5,DR.at)}</small></p></li>`;
+  const sub=q=>q.ch?`<span class="dc">Cas ke ${pct(q.soc2)}</span>`:kwMax(q)?'s/d '+kwMax(q)+' kW':'';
+  const mid=!A?`<p class="dm">${DR.err?esc(DR.err):'Menunggu posisi dari GPS…'}</p>`
+   :A.off?`<p class="dm">Posisi Anda ±${Math.round(A.h)} km dari jalur rencana ini.</p><button class="act" id="dre">Hitung ulang dari sini</button>`
+   :A.done?`<p class="dm">Anda sudah sampai di ${nm(z)}.</p>${leg!=='B'&&plan.B&&plan.B.ok?'<button class="act" id="dbk">Lanjut ke rencana pulang</button>':''}`
+   :`<div class="dg"><ol>${A.ch.map(x=>row(x,'⚡ '+nm(x.q),sub(x.q),x.q.ch?'pl':'')).join('')||'<li><p><b>Tidak ada SPKLU lagi</b></p><p><small>di jalur ini sampai tujuan</small></p></li>'}</ol><ol class="de">${A.sg?row(A.sg,'📍 '+nm(A.sg.q),'Singgah'):''}${row(A.end,'🏁 '+nm(z),'Tujuan')}</ol></div>`;
+  e.innerHTML=`<div class="dtp"><b>${A&&A.st&&!A.done?'Di '+nm(A.st):'Menuju '+nm(z)}</b><button id="dxo">Rencana lengkap</button></div>${mid}<p class="df${old||DR.err?' old':''}"><span>${pill}</span><span>Sudah termasuk cas dan singgah, belum macet</span></p>`;
+  $('dxo').onclick=driveOff;const re=$('dre'),bk=$('dbk');if(re)re.onclick=()=>{const p=DR.p;fromHere(p);DR.w=null;DR.stop={};keepDrive();toast(`Asal diganti ke ${S.asal}. Cek sisa baterai di Setelan.`);drive()};if(bk)bk.onclick=()=>{leg='B';DR.w=null;DR.stop={};keepDrive();render()}}
+const dkey=()=>[S.asal,S.tujuan,S.tt?.n,S.singgah.length].join('|'),keepDrive=()=>{try{localStorage.setItem('ev-jalan',JSON.stringify({t:Date.now(),k:dkey(),leg}))}catch(e){}};
+const wake=()=>{navigator.wakeLock?.request('screen').then(l=>{if(DR){DR.lock?.release?.();DR.lock=l}else l.release()}).catch(()=>{})};
+function driveOn(){if(DR)return;const L=curLeg();if(!L||!L.ok)return;if(!navigator.geolocation)return locate(()=>{},t=>gnote(t,true));
+  DR={p:POS&&POS[2]!==0?POS:null,at:Date.now(),stop:{},saved:0};document.body.classList.add('drive');$('drive').hidden=false;scrollTo(0,0);wake();keepDrive();drive();
+  DR.id=navigator.geolocation.watchPosition(p=>{if(!DR)return;POS=DR.p=[p.coords.latitude,p.coords.longitude,p.coords.accuracy/1000];DR.at=Date.now();DR.err='';if(DR.at-DR.saved>6e4){DR.saved=DR.at;keepDrive()}drive()},
+    e=>{if(!DR)return;if(e.code===1){driveOff();locate(()=>{},t=>gnote(t,true))}else{DR.err=DR.p?'terputus':'Posisi belum didapat. Pastikan GPS di HP menyala.';drive()}},{enableHighAccuracy:true,timeout:30000,maximumAge:5000});
+  DR.tick=setInterval(drive,15000)}
+function driveOff(){if(!DR)return;navigator.geolocation.clearWatch(DR.id);clearInterval(DR.tick);DR.lock?.release?.();DR=null;$('drive').hidden=true;document.body.classList.remove('drive');try{localStorage.removeItem('ev-jalan')}catch(e){}scrollTo(0,0)}
+function driveBack(){try{const o=JSON.parse(localStorage.getItem('ev-jalan')||'null');if(!o)return;if(Date.now()-o.t>12*36e5||o.k!==dkey()||self!==top)return localStorage.removeItem('ev-jalan');if(o.leg==='B'&&plan.B){leg='B';render()}driveOn()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DR){wake();drive()}});$('jal').onclick=()=>{gnote('');const L=curLeg();if(!L||!L.ok)return gnote('Pilih asal dan tujuan yang punya rencana dulu.',true);driveOn()};
 $('pa').onclick=()=>picker('Berangkat dari mana?',S.asal,x=>place('asal',x),null,null,true,{back:'pa',near:(n,xy,a,q)=>nearList(n,xy,a,q,'asal')});$('pt').onclick=()=>picker('Mau ke mana?',S.tujuan,x=>place('tujuan',x),null,null,false,{back:'pt',near:nearList});
 $('swap').onclick=()=>{[S.asal,S.tujuan,S.ta,S.tt]=[S.tujuan,S.asal,S.tt,S.ta];mpFrom='';S.ke='';S.rute='';leg='P';go()};
 $('regions').onclick=e=>{const r=e.target.dataset.r;if(r){S.reg=r;S.rute='';go()}};
@@ -2847,7 +2911,7 @@ function peta(){const L=curL();if(!L||!L.ok)return;const G=stages(L),NW=mpPts(L)
 function petaQR(G,i){const s=G[i],u=gurl(s),c=QR(u,{maxCorrectionLevel:1}),z=c.size;let d='';for(let y=0;y<z;y++)for(let x=0;x<z;x++)if(c.get(x,y))d+=`M${x} ${y}h1v1h-1z`;
   open('Pindai dengan HP',`<div class="qw"><svg class="qc" role="img" aria-label="Kode QR" viewBox="-4 -4 ${z+8} ${z+8}" shape-rendering="crispEdges"><path fill="#fff" d="M-4-4h${z+8}v${z+8}h-${z+8}z"/><path fill="#000" d="${d}"/></svg><div><p><b>${G.length>1?`Tahap ${i+1}: `:''}${esc([...s.w,s.to].map(q=>short(lab(q))).join(', lalu '))}</b></p><p class="dimp">Arahkan kamera HP ke kode ini, buka tautannya, cek rutenya, lalu tekan Mulai di HP. Sebaiknya dilakukan penumpang atau saat berhenti.</p><button class="quiet" id="qb">Kembali</button></div></div>`);$('qb').onclick=peta}
 $('mp').onclick=peta;
-ready=true;jakarta(curL());
+ready=true;jakarta(curL());driveBack();
 
 }
 
