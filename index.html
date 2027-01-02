@@ -153,19 +153,24 @@ dialog::backdrop{background:#000000a6}
 #rsv{grid-column:auto}
 body.drive{overflow:hidden;background:var(--sign)}body.drive>*:not(#drive):not(#toast):not(#ask){display:none!important}
 #drive:not([hidden]){--u:min(1dvh,1.9vw);position:fixed;inset:0;background:var(--sign);color:#fff;display:flex;flex-direction:column;gap:calc(var(--u)*1.2);padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));overflow:hidden}
-.dtp{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}.dtp b{flex:1;font-size:clamp(18px,calc(var(--u)*3.6),30px);line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dtp{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}.dtp b{flex:1;font-size:clamp(18px,calc(var(--u)*3.6),30px);line-height:1.1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .dtp button{flex:none;background:none;border:1.5px solid #ffffff80;color:#fff;border-radius:8px;min-height:44px;padding:4px 14px;font-weight:600}
-.dg{flex:1;min-height:0;display:flex;flex-direction:column}.dg ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;flex:3;min-height:0}.dg .de{flex:2;border-top:3px solid #fff}
+.dg{flex:1;min-height:0;display:flex;flex-direction:column}.dg ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;flex:5;min-height:0}.dg .de{flex:2.3;border-top:3px solid #fff}
 .dg li{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;border-top:1px solid #ffffff4d}.dg li:first-child{border-top:0}.dg ol:first-child li:first-child{flex:1.25}
 .dg p{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .dg p>:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dg .dk{flex:none;text-align:right;font-variant-numeric:tabular-nums}
 .dg b{font-size:clamp(19px,calc(var(--u)*3.8),44px);line-height:1.15;font-weight:800}.dg b.dk{font-size:clamp(25px,calc(var(--u)*5.6),68px);line-height:1}.dk i{font-style:normal;font-size:.55em}
 .dg ol:first-child li:first-child b.dk{font-size:clamp(28px,calc(var(--u)*7),84px)}
+.dg p>b.lg{font-size:clamp(16px,calc(var(--u)*3),34px);line-height:1.1;white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}.dg p:has(.lg){align-items:center}
 .dg small{font-size:clamp(15px,calc(var(--u)*2.7),32px);line-height:1.25}
 .dc{background:var(--go);color:var(--goink);border-radius:5px;padding:0 7px;font-weight:700}
 .dm{flex:1;display:grid;place-items:center;text-align:center;font-size:clamp(22px,calc(var(--u)*5),48px);font-weight:700;line-height:1.2}#drive>.act{align-self:center;flex:none}
 .df{flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;font-size:14px;line-height:1.3}.df.old span:first-child{color:var(--go);font-weight:700}
-@media(min-aspect-ratio:13/10){#drive:not([hidden]){--u:min(1.9dvh,1vw)}.dg{flex-direction:row;gap:22px}.dg ol:first-child{flex:1.1}.dg .de{flex:1;border-top:0;border-left:3px solid #fff;padding-left:20px}}
+@media(min-aspect-ratio:13/10){#drive:not([hidden]){--u:min(1.9dvh,1vw)}.dg{flex-direction:row;gap:22px}.dg ol:first-child{flex:1.05}.dg .de{flex:1;border-top:0;border-left:3px solid #fff;padding-left:20px}}
+/* five chargers: a little smaller than the stopover and the destination */
+.dg ol:first-child b{font-size:clamp(16px,calc(var(--u)*3.1),38px)}.dg ol:first-child b.dk{font-size:clamp(21px,calc(var(--u)*4.3),54px)}.dg ol:first-child li:first-child b.dk{font-size:clamp(23px,calc(var(--u)*5),60px)}.dg ol:first-child small{font-size:clamp(14px,calc(var(--u)*2.3),28px);line-height:1.2}.dg ol:first-child li:first-child{flex:1.1}
+.dg ol:first-child p>b.lg{font-size:clamp(14px,calc(var(--u)*2.4),30px);-webkit-line-clamp:2;line-height:1.05}
+@media(max-width:430px){.dtp b{font-size:18px}}
 </style></head><body>
 <header class="top"><div class="w">
   <div class="bar"><div class="ttl"><h1>EV Road Trip Planner</h1><p>Engineered by&nbsp;IB&nbsp;™</p></div><button id="share">Bagikan</button><button id="reset">Reset</button></div>
@@ -2776,13 +2781,13 @@ function ahead(L){const now=DR.at;let w=whereOn(L,DR.p,DR.w&&{km:DR.w.km,min:(no
   for(const q of R){const xy=q.tx?.xy||pxy(q);if(!xy||q.first||q.last||!(q.ch||q.makan>0))continue;const near=dist(DR.p[0],DR.p[1],xy[0],xy[1])<.8&&Math.abs(q.km-K)<3;if(near){DR.stop[q.key]??=now;st=q}else if(DR.stop[q.key]&&K>q.km)DR.stop[q.key]=1}
   if(st&&DR.stop[st.key]>1){K=st.km;clock=Math.min(st.pergi,st.tiba+(now-DR.stop[st.key])/864e5)}
   if(clock===null){let i=0;while(i+1<R.length-1&&R[i+1].km<=K)i++;const a=R[i],b=R[i+1]||a,t=b.km>a.km?(K-a.km)/(b.km-a.km):0;clock=a.pergi+t*(b.tiba-a.pergi)}
-  const out=w.out>1?w.out*1.3:0,item=q=>({q,km:Math.max(0,q.km-K)+out,t:Math.max(0,q.tiba-clock)+out/S.non/24}),F=R.filter(q=>!q.first&&q.km>K+.3&&q!==st),ch=F.filter(q=>(/SPKLU/.test(q.jenis)||q.ins||q.ch)&&!q.last&&!q.sing),three=ch.slice(0,3),next=ch.find(q=>q.ch);
-  if(next&&!three.includes(next))three.splice(-1,1,next); // the next charging stop of the plan is always there
+  const out=w.out>1?w.out*1.3:0,item=q=>({q,km:Math.max(0,q.km-K)+out,t:Math.max(0,q.tiba-clock)+out/S.non/24}),F=R.filter(q=>!q.first&&q.km>K+.3&&q!==st),ch=F.filter(q=>(/SPKLU/.test(q.jenis)||q.ins||q.ch)&&!q.last&&!q.sing),five=ch.slice(0,5),next=ch.find(q=>q.ch);
+  if(next&&!five.includes(next))five.splice(-1,1,next); // the next charging stop of the plan is always there
   const xy=end.tx?.xy||pxy(end),sg=F.find(q=>q.sing&&!q.last);
-  return{...w,ch:three.map(item),sg:sg&&item(sg),end:item(end),st,done:L.km-K<.5||!!xy&&dist(DR.p[0],DR.p[1],xy[0],xy[1])<1&&L.km-K<5}}
+  return{...w,ch:five.map(item),sg:sg&&item(sg),end:item(end),st,done:L.km-K<.5||!!xy&&dist(DR.p[0],DR.p[1],xy[0],xy[1])<1&&L.km-K<5}}
 function drive(){if(!DR)return;const L=curLeg(),e=$('drive');if(!L||!L.ok){driveOff();return}const z=L.rows[L.rows.length-1],nm=q=>esc(lab(q).replace(/^(Rest Area|SPKLU) /,'').replace(/ \([^)]*\)$/,'')),now=Date.now();
   const A=DR.p&&ahead(L),old=DR.p&&now-DR.at>6e4,pill=DR.err?`GPS terputus${DR.p?' sejak '+dclock(DR.at,now):''}`:!DR.p?'Mencari posisi GPS…':old?'GPS terputus sejak '+dclock(DR.at,now):'GPS aktif, '+dclock(DR.at,now);
-  const row=(x,t,s,c)=>`<li class="${c||''}"><p><b>${t}</b><b class="dk">${dkm(x.km)}<i> km</i></b></p><p><small>${s}</small><small class="dk"><strong>${dmin(x.t)}</strong> · tiba ${dclock(DR.at+x.t*864e5,DR.at)}</small></p></li>`;
+  const row=(x,t,s,c)=>`<li class="${c||''}"><p><b${t.length>15?' class="lg"':''}>${t}</b><b class="dk">${dkm(x.km)}<i> km</i></b></p><p><small>${s}</small><small class="dk"><strong>${dmin(x.t)}</strong> · tiba ${dclock(DR.at+x.t*864e5,DR.at)}</small></p></li>`;
   const sub=q=>q.ch?`<span class="dc">Cas ke ${pct(q.soc2)}</span>`:kwMax(q)?'s/d '+kwMax(q)+' kW':'';
   const mid=!A?`<p class="dm">${DR.err?esc(DR.err):'Menunggu posisi dari GPS…'}</p>`
    :A.off?`<p class="dm">Posisi Anda ±${Math.round(A.h)} km dari jalur rencana ini.</p><button class="act" id="dre">Hitung ulang dari sini</button>`
