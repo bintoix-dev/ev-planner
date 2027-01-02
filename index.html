@@ -151,7 +151,7 @@ dialog::backdrop{background:#000000a6}
 .dv button{margin-top:8px;display:block}
 /* driving view: one screen, letters grow with the screen height */
 #rsv{grid-column:auto}
-body.drive{overflow:hidden;background:var(--sign)}body.drive>*:not(#drive):not(#toast):not(#ask):not(#dlg){display:none!important}
+body.drive{overflow:hidden;background:var(--sign)}body.drive>*:not(#drive):not(#toast):not(#ask):not(#dlg):not(#pk){display:none!important}
 #drive:not([hidden]){--u:min(1dvh,1.9vw);position:fixed;inset:0;background:var(--sign);color:#fff;display:flex;flex-direction:column;gap:calc(var(--u)*1.2);padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));overflow:hidden}
 .dtp{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}.dtp b{flex:1;font-size:clamp(18px,calc(var(--u)*3.6),30px);line-height:1.1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .dtp button{flex:none;background:none;border:1.5px solid #ffffff80;color:#fff;border-radius:8px;min-height:44px;padding:4px 14px;font-weight:600}
@@ -200,6 +200,14 @@ body.drive{overflow:hidden;background:var(--sign)}body.drive>*:not(#drive):not(#
 @media(max-height:330px){.dg ol.ls:first-child li p>b,.dg ol.ls:first-child li p>b.lg{font-size:14px;line-height:1}.dg ol.ls:first-child li p>b.dk,.dg ol.ls:first-child li:first-child p>b.dk{font-size:17px}.dg ol.ls:first-child small{font-size:11px;line-height:1.1}}
 .dse{margin-top:6px;line-height:1.35}#db .dsb{position:sticky;bottom:0;background:var(--bg);padding:8px 0;margin-top:8px}
 @media(min-aspect-ratio:13/10) and (max-height:420px){.dsb>*{min-height:48px;font-size:17px;flex-basis:130px}.dsx{font-size:18px}.dg .de li:last-child{padding-right:62px}#drive .df{padding-right:62px}} /* Android Auto's round button lies on the lower right corner */
+
+/* lists instead of typing */
+input[type=number],input[type=time]{cursor:pointer}input[type=time]::-webkit-calendar-picker-indicator{pointer-events:none}
+.pkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px;padding-bottom:12px}.pkg .chip{min-height:48px;font-size:18px;font-weight:700;padding:4px;justify-content:center;text-align:center;font-variant-numeric:tabular-nums}.pkg .pkw{grid-column:1/-1;font-size:17px}
+.pkc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 18px 10px}.pkc .quiet,.pkc .act{min-height:48px;min-width:56px;font-size:17px}.pkv{font-size:24px;min-width:84px;text-align:center;flex:1}
+@media(max-height:420px){#pk{max-height:96dvh}#pk .dh{padding-block:6px}.pkg{gap:6px;grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}.pkg .chip{min-height:44px}}
+@media(max-height:420px) and (min-width:560px){.pkt{display:grid;grid-template-columns:2fr 1fr;gap:18px}.pkt .pkg{grid-template-columns:repeat(6,1fr)}.pkt>:last-child .pkg{grid-template-columns:repeat(3,1fr)}.pkt .gl{margin:0 0 4px}.pkt .chip{min-height:42px}#pk .db{padding-bottom:8px}#pk .pkg{padding-bottom:4px}}
+@media(max-height:420px){#pk .dl{max-height:96dvh}}
 </style></head><body>
 <header class="top"><div class="w">
   <div class="bar"><div class="ttl"><h1>EV Road Trip Planner</h1><p>Engineered by&nbsp;IB&nbsp;™</p></div><button id="share">Bagikan</button><button id="reset">Reset</button></div>
@@ -246,6 +254,7 @@ body.drive{overflow:hidden;background:var(--sign)}body.drive>*:not(#drive):not(#
 <footer class="foot"><div class="w"><p>Semua angka adalah estimasi: jarak, elevasi, konsumsi, waktu charging, tol, dan kuliner. Cek status SPKLU di PLN Mobile sebelum berangkat.</p>
 <p>Tarif tol: golongan I tahun 2026, belum termasuk diskon dan tiket kapal. Daftar SPKLU kota: spklu.web.id (Des 2026) dan catatan pribadi.</p><p id="ver"></p></div></footer>
 <dialog id="ask" aria-labelledby="askq" aria-describedby="askt"><div class="ask"><h2 id="askq"></h2><p id="askt"></p><div class="yn"><button id="asky">Ya</button><button id="askn">Tidak</button></div></div></dialog>
+<dialog id="pk" aria-labelledby="pkt"><div class="dl"><div class="dh"><h3 id="pkt"></h3><button class="quiet" id="pkx">Tutup</button></div><div class="pkc" id="pkc"></div><div class="db" id="pkb"></div></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><div class="dl"><div class="dh"><h3 id="dt"></h3><button class="quiet" id="dx">Tutup</button></div><div class="db" id="db"></div></div></dialog>
 <div id="drive" hidden aria-live="off"></div>
 <div id="toast" role="status" hidden></div><div id="print"></div>
@@ -2623,6 +2632,24 @@ function kal(){if(plan.none||!plan.P.ok){$('kal').innerHTML='';return}const o=pl
     if(!isnum(x)||x<-.6||x>1)$('k5').textContent='Belum bisa dihitung. Titik akhir harus sesudah titik awal, dan baterainya harus lebih rendah.';
     else{$('k5').innerHTML=`Saran koreksi <b>${TEXT(x,'+0%;-0%;0%')}</b> <button class="act" id="k6" style="margin-left:8px">Pakai</button>`;$('k6').onclick=()=>{S.kor=Math.round(x*100);go();toast('Koreksi dipakai')}}};
   for(const i of['k1','k2','k3','k4'])$(i).oninput=f}
+/* --- numbers and times without typing: a tap on the field opens a list, "Ketik sendiri" gives the keyboard (the car's screen is hard to type on) --- */
+const rg=(a,b,s=5)=>{const o=[];for(let i=a;i<=b+1e-9;i+=s)o.push(i);return o};
+const PK={su:[rg(50,100),'Otomatis'],sv:[[5,10,15,20,25,30,40,45,60,75,90,120,180],'Tidak berhenti'],sj:[[.5,1,1.5,2,3,4,5,6,8,10,12,14,16,18,20,24,36,48,72,96],'Tidak menginap atau berhenti'],sc:[rg(20,100),'Otomatis'],k3:[rg(5,100)],k4:[rg(5,100)],f_sp:[rg(10,100)],f_sb:[rg(10,100),'Sisa saat tiba'],f_tiba:[rg(5,90)],f_margin:[rg(5,80)],f_kapal:[rg(20,100)],f_target:[rg(30,100)],f_prio:[[0,20,22,25,40,50,60,80,100,120,150,180,200,250,350,400]],f_tol:[rg(40,140)],f_non:[rg(10,90)],f_angin:[rg(-40,60)],f_kwh:[[15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,100,110,120]],f_dc:[[20,30,40,50,60,70,80,100,120,150,180,200,250,350]],f_kons:[rg(8,30,1)],f_berat:[rg(800,3000,100)],f_beban:[rg(0,900,50)],f_kor:[rg(-60,100)]};
+const pkOf=e=>e&&e.matches?.('input[type=number],input[type=time]')&&!e.dataset.ty?(e.type==='time'?'time':PK[e.id]?e.id:PK[e.id.replace(/\d+$/,'')]?e.id.replace(/\d+$/,''):''):'';
+let pkE=null;const nid=n=>String(n).replace('.',','),pkSet=v=>{const e=$(pkE);if(!e)return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))},pkShut=()=>{$('pk').close();$(pkE)?.blur()};
+function pkOpen(e){const k=pkOf(e);if(!k)return;pkE=e.id;const L=e.labels?.[0]||e.closest('label'),t=e.getAttribute('aria-label')||(L?[...L.childNodes].find(n=>n.textContent.trim()&&n!==e)?.textContent.trim():'')||'Pilih',u=e.parentElement.querySelector('span')?.textContent||(/\((.*?)\)/.exec(t)||[])[1]||(e.id==='sv'?'mnt':'');$('pkt').textContent=t.replace(/ \(.*\)/,'');
+  const ty='<button class="quiet" id="pky">Ketik sendiri</button>',typ=()=>{const x=$(pkE);$('pk').close();x.dataset.ty=1;x.focus();x.select?.();x.addEventListener('blur',()=>delete x.dataset.ty,{once:true})};
+  if(k==='time'){let[h,m]=(e.value||'06:00').split(':').map(Number);const p=n=>String(n).padStart(2,'0'),dr=()=>{$('pkc').innerHTML=`<b class="pkv">${p(h)}.${p(m)}</b><button class="act" id="pko">Pakai</button>${ty}`;$('pkb').innerHTML=`<div class="pkt"><div><h3 class="gl">Jam</h3><div class="pkg">${rg(0,23,1).map(x=>`<button class="chip" data-h="${x}" aria-pressed="${x===h}">${p(x)}</button>`).join('')}</div></div><div><h3 class="gl">Menit</h3><div class="pkg">${rg(0,55).map(x=>`<button class="chip" data-i="${x}" aria-pressed="${x===m}">${p(x)}</button>`).join('')}</div></div></div>`;
+      $('pko').onclick=()=>{pkSet(p(h)+':'+p(m));pkShut()};$('pky').onclick=typ;$('pkb').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{if(b.dataset.h)h=+b.dataset.h;else m=+b.dataset.i;const y=$('pkb').scrollTop;dr();$('pkb').scrollTop=y})};dr()}
+  else{const[V,bl]=PK[k],mn=e.min===''?0:+e.min,mx=e.max===''?100:+e.max,st=k==='sj'?.5:1,dr=()=>{const x=$(pkE),v=x.value===''?null:+x.value,n=s=>Math.min(mx,Math.max(mn,(v??V[0])+s));
+      $('pkc').innerHTML=`<button class="quiet" data-v="${n(-st)}" data-s aria-label="Kurangi ${nid(st)}">−${nid(st)}</button><b class="pkv">${v===null?bl||'Kosong':nid(v)+(u==='%'?'%':' '+u)}</b><button class="quiet" data-v="${n(st)}" data-s aria-label="Tambah ${nid(st)}">+${nid(st)}</button>${ty}`;
+      $('pkb').innerHTML=`<div class="pkg">${bl?`<button class="chip pkw" data-v="" aria-pressed="${v===null}">${bl}</button>`:''}${V.filter(y=>y>=mn&&y<=mx).map(y=>`<button class="chip" data-v="${y}" aria-pressed="${y===v}">${nid(y)}${u==='%'?'%':''}</button>`).join('')}</div>`;
+      $('pky').onclick=typ;$('pk').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{pkSet(b.dataset.v);if('s'in b.dataset)dr();else pkShut()})};dr()}
+  if(!$('pk').open)$('pk').showModal();$('pkb').scrollTop=0;$('pkb').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})}
+document.addEventListener('mousedown',e=>{if(pkOf(e.target))e.preventDefault()},true); // no focus, so no keyboard
+document.addEventListener('click',e=>{if(pkOf(e.target)){e.preventDefault();pkOpen(e.target)}},true);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key==='ArrowDown'&&e.altKey)&&pkOf(e.target)){e.preventDefault();pkOpen(e.target)}},true);
+$('pkx').onclick=()=>pkShut();$('pk').onclick=e=>{if(e.target===$('pk'))pkShut()};
 /* --- dialogs --- */
 function open(t,h){$('dt').textContent=t;$('db').innerHTML=h;$('db').scrollTop=0;if(!$('dlg').open)$('dlg').showModal()}
 const shut=()=>$('dlg').close();$('dx').onclick=shut;$('dlg').onclick=e=>{if(e.target===$('dlg'))shut()};
