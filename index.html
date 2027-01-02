@@ -210,6 +210,12 @@ input[type=number],input[type=time]{cursor:pointer}input[type=time]::-webkit-cal
 @media(max-height:420px){#pk .dl{max-height:96dvh}}
 
 .pl em.dm{display:inline-block;margin-left:4px;color:var(--link)}.pl em.dm.up{color:var(--dim)}
+
+#wb{position:fixed;inset:auto 0 0;background:var(--bg);border-top:2px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:5}#wb[hidden]{display:none}#wb .w{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}#wb button,#wb a{min-height:52px;border-radius:10px;font-weight:700;line-height:1.2;border:1.5px solid var(--line);background:var(--bg);color:inherit;padding:5px 12px}#wb #wo{text-align:left}#wb #wq{color:var(--link)}#wb #wg{display:flex;align-items:center;background:var(--go);color:var(--goink);border-color:transparent;padding:4px 18px;text-decoration:none;font-size:17px}#wb .el{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#wb small{font-size:14px;font-weight:400;color:var(--dim)}
+body.hb{padding-bottom:calc(76px + env(safe-area-inset-bottom))}body.hb:not(.drive) #toast{bottom:calc(84px + env(safe-area-inset-bottom))}html:has(body.hb){scroll-padding-bottom:84px}
+@media(max-width:420px){#wb .w{gap:7px}#wb #wg{padding:4px 12px;font-size:16px}#wb #wq{padding:5px 8px;max-width:62px}#wb #wo{padding:5px 10px}}
+/* car screen: low, and the round button of Android Auto covers the lower right corner */
+@media(min-aspect-ratio:13/10) and (max-height:420px){#wb{padding:4px 0}#wb .w{padding-right:70px}#wb button,#wb a{min-height:46px}body.hb{padding-bottom:60px}body.hb:not(.drive) #toast{bottom:66px}}
 </style></head><body>
 <header class="top"><div class="w">
   <div class="bar"><div class="ttl"><h1>EV Road Trip Planner</h1><p>Engineered by&nbsp;IB&nbsp;™</p></div><button id="share">Bagikan</button><button id="reset">Reset</button></div>
@@ -259,6 +265,7 @@ input[type=number],input[type=time]{cursor:pointer}input[type=time]::-webkit-cal
 <dialog id="pk" aria-labelledby="pkt"><div class="dl"><div class="dh"><h3 id="pkt"></h3><button class="quiet" id="pkx">Tutup</button></div><div class="pkc" id="pkc"></div><div class="db" id="pkb"></div></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><div class="dl"><div class="dh"><h3 id="dt"></h3><button class="quiet" id="dx">Tutup</button></div><div class="db" id="db"></div></div></dialog>
 <div id="drive" hidden aria-live="off"></div>
+<div id="wb" role="region" aria-label="Buka rute" hidden></div>
 <div id="toast" role="status" hidden></div><div id="print"></div>
 <script>
 const VERSION="v213";
@@ -2370,7 +2377,7 @@ function render(){
   for(const w of R.way||[])if(w.d===(L===R.B?'B':'P')&&(w.o&&!w.opt.selatan||Object.keys(w.opt).length>1))sb.insertAdjacentHTML('afterbegin',wayBox(w));sb.querySelectorAll('[data-w2]').forEach(b=>b.onclick=()=>{const g=S.singgah[+b.dataset.i],k=leg;g.w=b.dataset.w2;go();if(plan.B||k==='P'){leg=k;render()}});
   for(const x of R.out||[])if(x.d===(R.B&&L===R.B?'B':'P'))sb.insertAdjacentHTML('beforeend',`<div class="ttn">${esc(x.s.n)} ${x.why==='x'?'tidak bisa disisipkan di rute ini':`terlalu jauh dari rute ini${x.why?` (memutar ±${x.why} km)`:''}`}, jadi tidak dihitung. <button class="quiet" data-ux="${S.sis.indexOf(x.s)}">Hapus</button></div>`);sb.querySelectorAll('[data-ux]').forEach(b=>b.onclick=()=>unslip(S.sis[+b.dataset.ux]));
   sb.insertAdjacentHTML('beforeend',detour());dvtap(sb);
-  hemat(L);if(ready)jakarta(L);singgah(R);cities();if(DR)drive();
+  hemat(L);if(ready){jakarta(L);rbar()}singgah(R);cities();if(DR)drive();
   $('print').innerHTML='';const u=matchMedia('print');if(u.matches)printed()}
 /* "Jalur lebih murah": less toll road for a little more time (28 Dec 2026, example: Kulon Progo through Pejagan, Purwokerto and Kebumen).
    Worked out just after the plan is on screen; the plan itself stays the fastest one until the user picks the other. */
@@ -3097,6 +3104,7 @@ function peta(){const L=curL();if(!L||!L.ok)return;const G=stages(L),NW=mpPts(L)
   ${s.out.length?`<p class="dimp">Di rencana ini keluar tol di ${esc(s.out.join(', '))}.</p>`:''}<div class="chips" style="margin:10px 0 0"><a class="act" href="${esc(gurl(s))}" target="_blank" rel="noopener">Buka di Google Maps</a><button class="quiet" data-q="${i}">Kode QR</button></div></section>`).join('')}
   ${G.some(s=>s.w.some(q=>q.via))?'<p class="dimp">Titik "cuma lewat" menjaga Google Maps tetap di jalur rencana. Kalau Maps berhenti memandu di titik itu, tekan Lanjutkan.</p>':''}
   <p class="dimp">Membuka web ini di layar mobil (Android Auto)? Pakai Kode QR, pindai dengan HP, lalu tekan Mulai di HP. Google Maps bisa memilih jalan yang berbeda dari rencana ini, jadi cek dulu rutenya dan pastikan semua titik di atas muncul.</p>`);
+  rbar();
   const sv=()=>{const v=$('ga').value.trim();if(/^https?:/i.test(v)){toast('Tautan belum bisa dipakai. Tulis nama tempat atau alamatnya.');return}if(v)TJ[Z]=v;else delete TJ[Z];try{localStorage.setItem('ev-alamat',JSON.stringify(TJ))}catch(e){}peta();toast(v?'Alamat tujuan dipakai':'Alamat tujuan dihapus')};
   if(far&&from()==='gps'&&!mpPos)navigator.geolocation?.getCurrentPosition(p=>{mpPos=p.coords.latitude.toFixed(5)+','+p.coords.longitude.toFixed(5);if($('db').querySelector('[data-w="20"]'))peta()},()=>{mpFrom='asal';if($('db').querySelector('[data-w="20"]'))peta();toast('Posisi tidak ditemukan. Rute mulai dari tempat awal rencana.')},{timeout:15000,maximumAge:60000});
   if($('mtc'))$('mtc').onclick=()=>{const y=mine(L);keep(()=>{for(const q of y)delete S.stop[q.key]});peta();toast('Tambahan dihapus. Kembali ke rencana otomatis')};
@@ -3108,7 +3116,12 @@ function peta(){const L=curL();if(!L||!L.ok)return;const G=stages(L),NW=mpPts(L)
 function petaQR(G,i,back){const s=G[i],u=gurl(s),c=QR(u,{maxCorrectionLevel:1}),z=c.size;let d='';for(let y=0;y<z;y++)for(let x=0;x<z;x++)if(c.get(x,y))d+=`M${x} ${y}h1v1h-1z`;
   open('Pindai dengan HP',`<div class="qw"><svg class="qc" role="img" aria-label="Kode QR" viewBox="-4 -4 ${z+8} ${z+8}" shape-rendering="crispEdges"><path fill="#fff" d="M-4-4h${z+8}v${z+8}h-${z+8}z"/><path fill="#000" d="${d}"/></svg><div><p><b>${G.length>1?`Tahap ${i+1}: `:''}${esc([...s.w,s.to].map(q=>short(tlab(q))).join(', lalu '))}</b></p><p class="dimp">Arahkan kamera HP ke kode ini, buka tautannya, cek rutenya, lalu tekan Mulai di HP. Sebaiknya dilakukan penumpang atau saat berhenti.</p><button class="quiet" id="qb">Kembali</button></div></div>`);$('qb').onclick=back||peta}
 $('mp').onclick=peta;
-ready=true;jakarta(curL());driveBack();
+/* The same bar as in the Rest Area web, always at the bottom of the screen (asked for, 2 Jan 2027): what will be opened, QR code, open. The left part opens the dialog with the start, the points and the address. */
+function rbar(){const L=curL(),on=!!(L&&L.ok),e=$('wb');e.hidden=!on;document.body.classList.toggle('hb',on);if(!on)return;
+  const G=stages(L),n=mpPts(L).length-2,ask=G.length>1||G.some(long)&&from()==='gps'&&!mpPos,A=from()==='gps'?'posisi saya':short(lab(L.rows[0]));
+  e.innerHTML=`<div class="w"><button id="wo"><span class="el">Ke ${esc(short(lab(L.rows[L.rows.length-1])))}</span><small class="el"><u>Atur</u> · ${n?n+' titik':'tanpa perhentian'}, dari ${esc(A)}</small></button><button id="wq">Kode QR</button>${ask?'<button id="wg">Buka rute</button>':`<a id="wg" href="${esc(gurl(G[0]))}" target="_blank" rel="noopener">Buka rute</a>`}</div>`;
+  $('wo').onclick=peta;$('wq').onclick=()=>G.length>1?peta():petaQR(G,0,()=>$('dlg').close());if(ask)$('wg').onclick=peta}
+ready=true;jakarta(curL());rbar();driveBack();
 
 }
 
