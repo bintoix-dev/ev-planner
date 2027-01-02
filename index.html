@@ -2824,15 +2824,13 @@ function exitSheet(){const d=leg==='B'&&plan.B?'B':'P',z=exEnd(),me=++exRun,Z=es
   draw(!C.length);const todo=[...C],step=()=>{if(me!==exRun||!$('dlg').open)return;if(!todo.length)return draw(true);
     const t=todo.shift(),keep={tujuan:S.tujuan,tt:S.tt,hemat:S.hemat},p0=plan;try{S.hemat={P:null,B:null};S.tujuan=t;S.tt=z.tt&&t!==z.n?{n:z.n,xy:z.xy,t,q:z.q}:null;const q=run(),L=!q.none&&q[d];if(L&&L.ok)O.push({...hsum(L),t,ok:1,g:G(L),r:z.tt&&t!==z.n?(line(GEO[t],z.xy)<=3&&t===near[0]?-1e5:0)+L.km+ttkm({t,xy:z.xy}):L.km});else O.push({t})}catch(e){O.push({t})}finally{Object.assign(S,keep);plan=p0}
     draw(!todo.length);setTimeout(step,15)};if(todo.length)setTimeout(step,30)}
-/* PLN Mobile shows which connectors are free, but has no known link to one charger (2 Jan 2027): the name is copied, then the app opens (through Play Store when the browser can't start it). Not for chargers of brands that have their own app. */
+/* PLN Mobile shows which connectors are free, but has no known link to one charger (2 Jan 2027): the name is copied, to paste in the app. Opening the app from here didn't work on the user's phone. Not for chargers of brands that have their own app. */
 const plnN=q=>{const n=q.ins?q.ins.s.n:q.sc?.n||q.nama;return String(n).replace(/ \(.*?\)/g,'').replace(/ [(⚠⭐].*/u,'').trim()},
   isPln=q=>!q.kapal&&(/SPKLU/.test(q.jenis)||q.ins||q.sc?.kw>0)&&!/Voltron|Starvo|Shell|BYD|Hyundai|Utomo|Charge\+|VinFast|Ciaro|Mitsubishi/i.test(plnN(q)),
-  plnB=q=>isPln(q)?`<button class="quiet" data-pln="${esc(plnN(q))}">Cek di PLN Mobile</button>`:'',
-  PLAY='https://play.google.com/store/apps/details?id=com.icon.pln123',PLNI='intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.icon.pln123;S.browser_fallback_url='+encodeURIComponent(PLAY)+';end';
-document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-pln]');if(!b)return;const n=b.dataset.pln,an=/Android/i.test(navigator.userAgent);let ok=false;try{await navigator.clipboard.writeText(n);ok=true}catch(x){}
+  plnB=q=>isPln(q)?`<button class="quiet" data-pln="${esc(plnN(q))}">Salin nama SPKLU</button>`:'';
+document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-pln]');if(!b)return;const n=b.dataset.pln;let ok=false;try{await navigator.clipboard.writeText(n);ok=true}catch(x){}
   let h=b.parentElement.querySelector('.plh');if(!h){h=document.createElement('p');h.className='dimp plh';h.setAttribute('role','status');b.after(h)}
-  h.textContent=`${ok?`“${n}” sudah disalin.`:`Cari nama ini: ${n}.`} Di PLN Mobile buka Electric Vehicle, lalu SPKLU, dan cari tempat ini. Kalau yang terbuka Play Store, tekan Buka.`;
-  if(an&&!framed)location.href=PLNI;else window.open(PLAY,'_blank','noopener')});
+  h.textContent=`${ok?`“${n}” sudah disalin. Buka PLN Mobile, lalu tempel di pencarian SPKLU.`:`Belum bisa disalin otomatis. Cari nama ini di PLN Mobile: ${n}`}`});
 function stopSheet(q){const sp=/SPKLU/.test(q.jenis)||q.kw>0||q.sc?.kw>0,mid=!q.first&&!q.last&&!q.kapal,o={m:q.ins?'Wajib charge':'',u:'',v:'',...(S.stop[q.key]||{})},line=(a,b)=>b?`<p style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${a}</b><br>${esc(b)}</p>`:'';
   const M=[[q.ins?'auto':'','Otomatis'],['Wajib charge','Wajib charge'],['Lewati','Lewati, cari gantinya'],['Bypass','Lewati tanpa ganti']];
   const t=[q.first?`Berangkat ${hm(q.pergi)} dengan baterai ${pct(q.soc2)}`:`Tiba ${hm(q.tiba)}${q.hari>1?' hari '+q.hari:''} dengan baterai ${pct(q.soc)}`,!q.first&&!q.last&&q.henti>0?`lanjut ${hm(q.pergi)} dengan ${pct(q.soc2)}`:''].filter(Boolean).join(', ');
